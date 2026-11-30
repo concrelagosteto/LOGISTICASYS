@@ -4,7 +4,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://xargvcvyqzcevbgcjbnx.supabase.co wss://xargvcvyqzcevbgcjbnx.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script>if(window.top!==window.self){document.documentElement.style.display='none';}</script>
 <meta name="robots" content="noindex,nofollow">
-<meta name="app-versao" content="2026-11-30-3">
+<meta name="app-versao" content="2026-11-30-4">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
@@ -244,21 +244,6 @@
   .ped-info{position:relative; font-size:12px;} .ped-info summary{cursor:pointer; color:var(--text-muted); list-style:none;} .ped-info summary::-webkit-details-marker{display:none;}
   .ped-info-txt{position:absolute; right:0; top:26px; z-index:40; width:min(560px, 80vw); background:var(--surface); border:1px solid var(--border-strong); border-radius:10px; padding:12px 14px; box-shadow:0 12px 30px rgba(0,0,0,.35); line-height:1.5;}
   .ped-tab td{white-space:nowrap;} .ped-tab tr.ped-conf-row td{white-space:normal; overflow:visible;}
-  .snf-painel{padding:14px 18px;}
-  .snf-barra{display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; margin-bottom:10px;}
-  .snf-barra input[type=date]{width:auto;}
-  .snf-res{display:flex; flex-direction:column; gap:8px;}
-  .snf-grupo{border:1px solid var(--border); border-radius:10px; overflow:hidden;}
-  .snf-grupo > summary{cursor:pointer; padding:9px 12px; display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; font-size:13px; list-style:none;}
-  .snf-grupo > summary::-webkit-details-marker{display:none;}
-  .snf-grupo > summary::before{content:"▸"; color:var(--text-faint);} .snf-grupo[open] > summary::before{content:"▾";}
-  .snf-grupo.alerta{border-color:var(--warning);}
-  .snf-corpo{padding:4px 12px 12px; display:grid; grid-template-columns:minmax(0,1fr); gap:10px;}
-  .snf-corpo table{width:100%; font-size:12px;} .snf-corpo th{font-size:10.5px;} .snf-corpo td, .snf-corpo th{padding:5px 8px;}
-  .snf-corpo h4{margin:6px 0 2px; font-size:12px; color:var(--text-muted); font-weight:700; text-transform:uppercase; letter-spacing:.03em;}
-  .snf-veredito{font-size:12.5px; padding:7px 10px; border-radius:8px; background:var(--success-soft); color:var(--success);}
-  .snf-veredito.alerta{background:var(--warning-soft); color:var(--warning);}
-  tr.snf-solta td{background:var(--warning-soft);}
   #pedProgCard .pedidos-tabs{padding:8px 12px; gap:6px;} #pedProgCard .pedidos-tabs button{padding:5px 11px; font-size:12px;}
   #pedidosStats .stat-grid{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;} #pedidosStats .stat{display:flex; align-items:center; gap:8px; padding:4px 10px;} #pedidosStats .stat-val{font-size:14px; margin:0;} #pedidosStats .stat-icn{display:none;}
   .ped-conf-form{position:sticky; left:8px; max-width:min(1150px, calc(100vw - 340px)); display:flex; flex-wrap:wrap; gap:10px 14px; align-items:center; padding:10px 12px; border:1px dashed var(--info); border-radius:8px; background:var(--info-soft);}
@@ -5361,96 +5346,7 @@
     }
     return n || 1;
   }
-  var PED_CONF = { lista: [], aberto: -1, erro: "", fixas: {}, rasc: null, okNF: "" };
-  // ---- Conferir "Sem nota": para cada usina + material com carga sem nota, todas as notas do Efit
-  // daquela usina e daquele material estão ligadas? Nota solta = provavelmente é de uma dessas cargas.
-  var PED_SNF = { aberto: false, de: "", ate: "", res: null };
-  function snfMatDaFabrica(fab){ var pt = String(fab || "").split(/[—–]/); return sugerirNomeCadastro(pt.slice(1).join(" ") || pt[0]) || ""; }
-  function snfMatDaNota(nf){ return sugerirNomeCadastro(materialEfetivo(nf) || nf.material) || ""; }
-  function pedSemNotaConferir(de, ate){
-    var linhas = pedProgLinhas({ rangeStart: fromISO(de), rangeEnd: fromISO(ate) }).filter(function(l){ return l.status === "sem_nota"; });
-    var grupos = new Map();
-    linhas.forEach(function(l){
-      var us = String(l.e.usina || "").trim(), mat = snfMatDaFabrica(l.c.fabrica);
-      var k = us.toUpperCase() + "|" + mat, g = grupos.get(k);
-      if (!g){ g = { usina: us, mat: mat, cargas: [], notas: [], soltas: 0, incertas: 0 }; grupos.set(k, g); }
-      g.cargas.push(l);
-    });
-    var out = [];
-    grupos.forEach(function(g){
-      var isos = g.cargas.map(function(l){ return l.iso; }).sort();
-      var ini = modIsoAdd(isos[0], -15), fim = modIsoAdd(isos[isos.length - 1], 15);
-      cementNFes.forEach(function(nf){
-        if (nfSoRegistro(nf) || !nf.emissao || nf.emissao < ini || nf.emissao > fim) return;
-        var s = nfSituacao(nf);
-        var daUsina = usinaIgual(nf.usina, g.usina) || (s.entry && usinaIgual(s.entry.usina, g.usina));
-        if (!daUsina) return;
-        var mn = snfMatDaNota(nf);
-        if (g.mat && mn && mn !== g.mat) return;
-        var carga = s.entry ? cargaDaNota(nf, s.entry) : null;
-        var st = !s.entry ? "solta" : (s.situacao === "confere" ? "ligada" : "incerta");
-        // sugestão: carga sem nota deste grupo com o mesmo pedido ou a mesma placa
-        var sug = null;
-        if (st !== "ligada"){
-          var np = pedidoEfetivo(nf), pl = placaSoLetras(nf.placa);
-          sug = g.cargas.find(function(l){ return np && cargaTemPedido(l.c, np); }) || g.cargas.find(function(l){ return pl && placaSoLetras(l.c.placa) === pl; }) || null;
-        }
-        if (st === "solta") g.soltas++; else if (st === "incerta") g.incertas++;
-        g.notas.push({ nf: nf, st: st, onde: s.entry ? progCargaRotulo(s.iso, s.entry, carga) : "", sug: sug });
-      });
-      g.notas.sort(function(a, b){ var o = { solta: 0, incerta: 1, ligada: 2 }; return o[a.st] - o[b.st] || (a.nf.emissao < b.nf.emissao ? -1 : 1); });
-      g.ini = ini; g.fim = fim;
-      out.push(g);
-    });
-    out.sort(function(a, b){ return (b.soltas + b.incertas > 0) - (a.soltas + a.incertas > 0) || b.cargas.length - a.cargas.length || a.usina.localeCompare(b.usina); });
-    return { linhas: linhas.length, grupos: out, de: de, ate: ate };
-  }
-  function pedSemNotaPadrao(){
-    if (!PED_SNF.de) PED_SNF.de = Object.keys(cementScheduleByDate).sort()[0] || toISO(TODAY);
-    if (!PED_SNF.ate) PED_SNF.ate = modIsoAdd(toISO(TODAY), -5);
-  }
-  function pedSemNotaRodar(){
-    pedSemNotaPadrao(); PED_SNF.erro = "";
-    try { PED_SNF.res = pedSemNotaConferir(PED_SNF.de, PED_SNF.ate); } catch (e) { console.error(e); PED_SNF.res = null; PED_SNF.erro = "Não foi possível conferir: " + (e.message || e); }
-  }
-  function pedSemNotaHtml(){
-    pedSemNotaPadrao();
-    var h = '<div class="snf-painel"><div class="snf-barra"><b>🔎 Conferir “Sem nota”</b>' +
-      '<label class="faint">De <input type="date" id="snfDe" value="' + esc(PED_SNF.de) + '"></label>' +
-      '<label class="faint">Até <input type="date" id="snfAte" value="' + esc(PED_SNF.ate) + '"></label>' +
-      '<button class="btn btn-primary btn-xs" id="snfIr" style="width:auto;">Conferir de novo</button><button class="btn-ghost btn-xs" id="snfFechar" style="margin-left:auto;">✕ Fechar</button>' +
-      '</div><p class="faint" style="font-size:12px;margin:0 0 10px;">Para cada usina + material com carga “Sem nota”, lista todas as notas do Efit daquela usina e material (15 dias antes e depois) e diz se cada uma está ligada a alguma carga. Nota <b>sem ligação</b> = provavelmente é de uma dessas cargas: clique no nº da nota para ligar.</p>';
-    var r = PED_SNF.res;
-    if (PED_SNF.erro) return h + '<p class="vpo-erro">' + esc(PED_SNF.erro) + '</p></div>';
-    if (!r) return h + '</div>';
-    if (!r.grupos.length) return h + '<p class="faint">Nenhuma carga “Sem nota” entre ' + esc(brDate(r.de)) + ' e ' + esc(brDate(r.ate)) + '.</p></div>';
-    var comSolta = r.grupos.filter(function(g){ return g.soltas + g.incertas > 0; }).length;
-    var nSoltas = r.grupos.reduce(function(a, g){ return a + g.soltas; }, 0), nInc = r.grupos.reduce(function(a, g){ return a + g.incertas; }, 0);
-    h += '<p style="margin:0 0 10px;font-size:13px;"><b>' + r.linhas + '</b> carga(s) sem nota em <b>' + r.grupos.length + '</b> usina+material · ' +
-      (comSolta ? '<span style="color:var(--warning);font-weight:700;">' + comSolta + ' com nota não ligada (' + nSoltas + ' sem ligação' + (nInc ? ', ' + nInc + ' sem certeza' : '') + ')</span>' : '<span style="color:var(--success);font-weight:700;">todas as notas estão ligadas</span>') + '</p><div class="snf-res">';
-    h += r.grupos.map(function(g){
-      var alerta = g.soltas + g.incertas > 0, lig = g.notas.length - g.soltas - g.incertas;
-      var ver = alerta
-        ? '⚠ ' + (g.soltas ? g.soltas + ' nota(s) sem ligação' : '') + (g.soltas && g.incertas ? ' e ' : '') + (g.incertas ? g.incertas + ' sem certeza (placa diferente)' : '') + ': confira se são destas cargas e ligue pela nota (clique no nº).'
-        : (g.notas.length ? '✔ Todas as ' + g.notas.length + ' notas desta usina e material estão ligadas a outras cargas: estas cargas não têm nota no Efit (não emitida ou não importada).' : '✔ Nenhuma nota desta usina e material no Efit entre ' + brDate(g.ini) + ' e ' + brDate(g.fim) + ': falta a nota (não emitida ou não importada).');
-      var cargas = g.cargas.map(function(l){ return '<tr><td>' + esc(brDate(l.iso)) + '</td><td>' + esc(l.c.fabrica) + '</td><td>' + esc((l.c.pedidos && l.c.pedidos.length ? l.c.pedidos : [l.c.pedido]).join(" + ") || "—") + '</td><td>' + esc(l.c.placa || "—") + '</td><td>' + esc(l.atraso || "") + '</td></tr>'; }).join("");
-      var notas = g.notas.map(function(x){
-        var nf = x.nf;
-        var sit = x.st === "ligada" ? '<span class="badge success">🔗 Ligada</span> <span class="faint">' + esc(x.onde) + '</span>'
-          : x.st === "incerta" ? '<span class="badge warning">Sem certeza</span> <span class="faint">' + esc(x.onde) + '</span>'
-          : '<span class="badge danger">Sem ligação</span>';
-        if (x.sug) sit += ' <span class="badge info" title="Mesmo pedido ou mesma placa">provável: ' + esc(brDate(x.sug.iso)) + (x.sug.c.placa ? ' · ' + esc(x.sug.c.placa) : '') + '</span>';
-        return '<tr' + (x.st !== "ligada" ? ' class="snf-solta"' : '') + '><td><button type="button" class="nf-rastro-link" data-rastronum="' + esc(nf.numero) + '" title="Ver o rastro desta nota e ligar à carga">' + esc(nf.numero) + '</button></td><td>' + esc(brDate(nf.emissao)) + '</td><td>' + esc((fabricaEntryForFornecedor(nf.fornecedor) || {}).fornecedor || nf.fornecedor) + '</td><td>' + esc(materialEfetivo(nf) || nf.material) + '</td><td>' + esc(pedidoEfetivo(nf) || "—") + '</td><td>' + esc(nf.placa || "—") + '</td><td>' + sit + '</td></tr>';
-      }).join("");
-      return '<details class="snf-grupo' + (alerta ? ' alerta' : '') + '"' + (alerta ? ' open' : '') + '><summary><b>' + esc(g.usina) + '</b> · ' + esc(g.mat ? (g.mat === "POZOLANA" ? "Pozolana" : g.mat) : "material ?") +
-        ' <span class="badge neutral">' + g.cargas.length + ' sem nota</span> ' + (g.notas.length ? '<span class="badge ' + (alerta ? 'warning' : 'success') + '">' + lig + ' de ' + g.notas.length + ' nota(s) ligada(s)</span>' : '<span class="badge neutral">nenhuma nota no Efit</span>') + '</summary>' +
-        '<div class="snf-corpo"><div class="snf-veredito' + (alerta ? ' alerta' : '') + '">' + esc(ver) + '</div>' +
-        '<div><h4>Cargas sem nota</h4><div class="table-wrap"><table><thead><tr><th>Dia</th><th>Fábrica</th><th>Pedido</th><th>Placa</th><th>Prazo</th></tr></thead><tbody>' + cargas + '</tbody></table></div></div>' +
-        (g.notas.length ? '<div><h4>Notas do Efit desta usina e material (' + esc(brDate(g.ini)) + ' a ' + esc(brDate(g.fim)) + ')</h4><div class="table-wrap"><table><thead><tr><th>NF</th><th>Emissão</th><th>Fornecedor</th><th>Material</th><th>Pedido</th><th>Placa</th><th>Situação</th></tr></thead><tbody>' + notas + '</tbody></table></div></div>' : '') +
-        '</div></details>';
-    }).join("");
-    return h + '</div></div>';
-  }   // fixas: cargas mexidas nesta aba (continuam à vista até trocar de aba)
+  var PED_CONF = { lista: [], aberto: -1, erro: "", fixas: {}, rasc: null, okNF: "" };   // fixas: cargas mexidas nesta aba (continuam à vista até trocar de aba)
   function pedConfChave(l){ return l.iso + "|" + entryKey(l.e) + "|" + l.c.idx; }
   function pedPartesHtml(l){
     return l.partes ? '<div class="ped-partes xl-ignore">' + l.partes.map(function(x){ return '<span class="' + (x.desc ? "ok" : "falta") + '" title="' + esc(x.tipo + " " + x.ped + (x.doc ? " · NF " + x.doc : " · sem nota") + (x.data ? " · descarregou " + brDate(x.data) : "")) + '">' + (x.desc ? (x.conf ? "✋" : "✅") : "❌") + " " + (x.tipo === "Principal" ? "Princ." : "Compl.") + (x.doc ? " " + esc(x.doc) : "") + '</span>'; }).join("") + '</div>' : '';
@@ -5466,20 +5362,43 @@
     ["semnota", "Sem nota", function(l){ return l.status === "sem_nota" || l.status === "cancelada"; }],
     ["atrasada", "⏰ Atrasadas", function(l){ return l.atrasada; }],
     ["oksem", "Tudo OK sem nota", function(l){ return l.progSt === "ok" && l.status === "sem_nota"; }],
+    ["semnota_puzl", "Sem nota · PUZL toda ligada", function(l){ return l.status === "sem_nota" && l.puzlLigada === true; }],
     ["adiado", "Adiadas", function(l){ return stAdia(l.status); }],
     ["semnec", "Sem necessidade", function(l){ return l.status === "sem_necessidade"; }]
   ];
+  // Sem nota, mas todas as entradas da PUZL (descargas) daquela usina e daquele material, 15 dias antes e depois,
+  // já estão ligadas a alguma carga: não sobrou nota solta que possa ser desta carga.
+  function pedMatDaFabrica(fab){ var pt = String(fab || "").split(/[—–]/); return sugerirNomeCadastro(pt.slice(1).join(" ") || pt[0]) || ""; }
+  function pedMarcarPuzlLigada(linhas){
+    var sem = linhas.filter(function(l){ return l.status === "sem_nota"; });
+    if (!sem.length) return;
+    var porUsMat = new Map();
+    cementEntradas.forEach(function(en){
+      if (!en.data) return;
+      var est = entradaNFStatus(en); if (est.status === "cancelada") return;
+      var lig;
+      if (est.nf){ var s = nfSituacao(est.nf); lig = !!s.entry && s.situacao === "confere"; }
+      else { var m = matchProgramacao(en); lig = !!(m && m.entry && m.situacao === "confere"); }
+      var k = String(en.usina || "").trim().toUpperCase() + "|" + pedMatDaFabrica(en.fabrica), a = porUsMat.get(k);
+      if (!a) porUsMat.set(k, a = []); a.push({ data: en.data, lig: lig });
+    });
+    sem.forEach(function(l){
+      var k = String(l.e.usina || "").trim().toUpperCase() + "|" + pedMatDaFabrica(l.c.fabrica);
+      var ini = modIsoAdd(l.iso, -15), fim = modIsoAdd(l.iso, 15);
+      l.puzlLigada = !(porUsMat.get(k) || []).some(function(x){ return !x.lig && x.data >= ini && x.data <= fim; });
+    });
+  }
   function paintPedidosProg(){
     pedidosPicker.updateLabel();
     var linhas = pedProgLinhas();
+    pedMarcarPuzlLigada(linhas);
     var ativas = linhas.filter(function(l){ return !stAdia(l.status); });
     el("pedDayInfo").textContent = ativas.length + " carga(s) programada(s) no período · " + linhas.filter(function(l){ return stAdia(l.status); }).length + " adiada(s)";
     var cnt = function(f){ return linhas.filter(f).length; };
-    el("pedProgStats").innerHTML = PED_SNF.aberto ? '<div class="card" style="margin-bottom:12px;">' + pedSemNotaHtml() + '</div>' : "";
-    el("pedProgStats").querySelectorAll("[data-rastronum]").forEach(function(b){ b.addEventListener("click", function(ev){ ev.stopPropagation(); var nf = nfByNumero(b.dataset.rastronum); if (nf) nfRastroAbrir(nf); }); });
+    el("pedProgStats").innerHTML = "";
     var aba = PED_PROG_ABAS.find(function(a){ return a[0] === pedProgFiltro; }) || PED_PROG_ABAS[0];
     var tabs = PED_PROG_ABAS.map(function(a){
-      return '<button data-aba="'+a[0]+'" class="'+(a[0] === aba[0] ? "active" : "")+'">'+a[1]+' ('+cnt(a[2])+')</button>';
+      return '<button data-aba="'+a[0]+'" class="'+(a[0] === aba[0] ? "active" : "")+'"' + (a[0] === "semnota_puzl" ? ' title="Cargas Sem nota em que todas as descargas da PUZL daquela usina e material (15 dias antes e depois) já estão ligadas a alguma carga — não sobrou nota solta que possa ser desta carga"' : '') + '>'+a[1]+' ('+cnt(a[2])+')</button>';
     }).join("");
     var lista = linhas.filter(function(l){ return aba[2](l) || PED_CONF.fixas[pedConfChave(l)]; });
     var statusBadge = function(l){
@@ -5524,25 +5443,12 @@
         '</tr>' + (podeConf && PED_CONF.aberto === i ? pedConfFormHtml(l, i) : '');
     }).join("");
     el("pedProgCard").innerHTML =
-      '<div class="pedidos-tabs">'+tabs+'<span class="grow" style="flex:1"></span><button type="button" id="snfBtn" class="' + (PED_SNF.aberto ? 'active' : '') + '" title="Para as cargas Sem nota: as notas do Efit daquela usina e material estão todas ligadas?">🔎 Conferir sem nota</button></div>' +
+      '<div class="pedidos-tabs">'+tabs+'</div>' +
       (lista.length
         ? '<div class="table-wrap"><table><thead><tr><th>Dia programado</th><th>Usina</th><th>Fábrica</th><th>Pedido</th><th>Placa</th><th>Status prog.</th><th>NF (Efit)</th><th>Emissão NF</th><th>Situação</th><th>Data de descarga</th><th>Prazo</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
         : '<p class="prog-empty">Nenhuma carga nesta aba, no período selecionado.</p>');
     el("pedProgCard").querySelectorAll(".pedidos-tabs button").forEach(function(b){
       b.addEventListener("click", function(){ pedProgFiltro = b.dataset.aba; PED_CONF.aberto = -1; PED_CONF.fixas = {}; paintPedidosProg(); });
-    });
-    var snfMostrar = function(){ var pn = el("pedProgStats"); if (pn && pn.firstChild) pn.scrollIntoView({ behavior: "smooth", block: "start" }); };
-    el("snfBtn").addEventListener("click", function(){
-      if (PED_SNF.aberto){ PED_SNF.aberto = false; paintPedidosProg(); return; }
-      PED_SNF.aberto = true; el("snfBtn").textContent = "🔎 Conferindo…"; el("snfBtn").disabled = true;
-      setTimeout(function(){ pedSemNotaRodar(); paintPedidosProg(); snfMostrar(); }, 30);
-    });
-    if (el("snfFechar")) el("snfFechar").addEventListener("click", function(){ PED_SNF.aberto = false; paintPedidosProg(); });
-    if (el("snfIr")) el("snfIr").addEventListener("click", function(){
-      var de = el("snfDe").value, ate = el("snfAte").value; if (!de || !ate) return;
-      if (de > ate){ var t = de; de = ate; ate = t; }
-      PED_SNF.de = de; PED_SNF.ate = ate; el("snfIr").disabled = true; el("snfIr").textContent = "Conferindo…";
-      setTimeout(function(){ pedSemNotaRodar(); paintPedidosProg(); snfMostrar(); }, 30);
     });
     el("pedProgCard").querySelectorAll("[data-conf]").forEach(function(b){
       b.addEventListener("click", function(ev){ ev.stopPropagation(); var i = +b.dataset.conf; PED_CONF.aberto = PED_CONF.aberto === i ? -1 : i; PED_CONF.erro = ""; PED_CONF.rasc = null; PED_CONF.okNF = ""; paintPedidosProg();
@@ -10719,7 +10625,7 @@
     computeMateriaisNovosPendentes = comPasso(computeMateriaisNovosPendentes); renderMateriaisNovos = comPasso(renderMateriaisNovos);
     renderNotasSefaz = comPasso(renderNotasSefaz); paintNFes = comPasso(paintNFes); renderLancamentosPuzl = comPasso(renderLancamentosPuzl); paintPuzl = comPasso(paintPuzl);
     renderControlePedidos = comPasso(renderControlePedidos); paintPedidos = comPasso(paintPedidos); paintPedidosStats = comPasso(paintPedidosStats);
-    paintPedidosProg = comPasso(paintPedidosProg); pedSemNotaConferir = comPasso(pedSemNotaConferir); paintPedidosNotas = comPasso(paintPedidosNotas); paintPedidosSemNF = comPasso(paintPedidosSemNF);
+    paintPedidosProg = comPasso(paintPedidosProg); paintPedidosNotas = comPasso(paintPedidosNotas); paintPedidosSemNF = comPasso(paintPedidosSemNF);
     renderConsultas = comPasso(renderConsultas); paintConsulta = comPasso(paintConsulta); renderDashboard = comPasso(renderDashboard); paintDashboard = comPasso(paintDashboard); dirPintar = comPasso(dirPintar);
   })();
   // Notas que podem se ligar a uma linha da Programação: pelo pedido (qualquer pedido da linha) ou, sem pedido, pela usina.
