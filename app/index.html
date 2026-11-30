@@ -4,7 +4,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://xargvcvyqzcevbgcjbnx.supabase.co wss://xargvcvyqzcevbgcjbnx.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script>if(window.top!==window.self){document.documentElement.style.display='none';}</script>
 <meta name="robots" content="noindex,nofollow">
-<meta name="app-versao" content="2026-11-30-2">
+<meta name="app-versao" content="2026-11-30-3">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
@@ -5405,15 +5405,21 @@
     out.sort(function(a, b){ return (b.soltas + b.incertas > 0) - (a.soltas + a.incertas > 0) || b.cargas.length - a.cargas.length || a.usina.localeCompare(b.usina); });
     return { linhas: linhas.length, grupos: out, de: de, ate: ate };
   }
+  function pedSemNotaPadrao(){
+    if (!PED_SNF.de) PED_SNF.de = Object.keys(cementScheduleByDate).sort()[0] || toISO(TODAY);
+    if (!PED_SNF.ate) PED_SNF.ate = modIsoAdd(toISO(TODAY), -5);
+  }
+  function pedSemNotaRodar(){
+    pedSemNotaPadrao(); PED_SNF.erro = "";
+    try { PED_SNF.res = pedSemNotaConferir(PED_SNF.de, PED_SNF.ate); } catch (e) { console.error(e); PED_SNF.res = null; PED_SNF.erro = "Não foi possível conferir: " + (e.message || e); }
+  }
   function pedSemNotaHtml(){
-    var hoje = toISO(TODAY);
-    if (!PED_SNF.de) PED_SNF.de = toISO(pedidosPicker.state.rangeStart < pedidosPicker.state.rangeEnd ? pedidosPicker.state.rangeStart : pedidosPicker.state.rangeEnd);
-    if (!PED_SNF.ate) PED_SNF.ate = modIsoAdd(hoje, -5);
+    pedSemNotaPadrao();
     var h = '<div class="snf-painel"><div class="snf-barra"><b>🔎 Conferir “Sem nota”</b>' +
       '<label class="faint">De <input type="date" id="snfDe" value="' + esc(PED_SNF.de) + '"></label>' +
       '<label class="faint">Até <input type="date" id="snfAte" value="' + esc(PED_SNF.ate) + '"></label>' +
-      '<button class="btn btn-primary btn-xs" id="snfIr" style="width:auto;">Conferir</button>' +
-      '<span class="faint" style="font-size:12px;">Para cada usina + material com carga sem nota, mostra todas as notas do Efit daquela usina e daquele material (15 dias antes e depois) e se cada uma está ligada.</span></div>';
+      '<button class="btn btn-primary btn-xs" id="snfIr" style="width:auto;">Conferir de novo</button><button class="btn-ghost btn-xs" id="snfFechar" style="margin-left:auto;">✕ Fechar</button>' +
+      '</div><p class="faint" style="font-size:12px;margin:0 0 10px;">Para cada usina + material com carga “Sem nota”, lista todas as notas do Efit daquela usina e material (15 dias antes e depois) e diz se cada uma está ligada a alguma carga. Nota <b>sem ligação</b> = provavelmente é de uma dessas cargas: clique no nº da nota para ligar.</p>';
     var r = PED_SNF.res;
     if (PED_SNF.erro) return h + '<p class="vpo-erro">' + esc(PED_SNF.erro) + '</p></div>';
     if (!r) return h + '</div>';
@@ -5525,12 +5531,18 @@
     el("pedProgCard").querySelectorAll(".pedidos-tabs button").forEach(function(b){
       b.addEventListener("click", function(){ pedProgFiltro = b.dataset.aba; PED_CONF.aberto = -1; PED_CONF.fixas = {}; paintPedidosProg(); });
     });
-    el("snfBtn").addEventListener("click", function(){ PED_SNF.aberto = !PED_SNF.aberto; paintPedidosProg(); });
+    var snfMostrar = function(){ var pn = el("pedProgStats"); if (pn && pn.firstChild) pn.scrollIntoView({ behavior: "smooth", block: "start" }); };
+    el("snfBtn").addEventListener("click", function(){
+      if (PED_SNF.aberto){ PED_SNF.aberto = false; paintPedidosProg(); return; }
+      PED_SNF.aberto = true; el("snfBtn").textContent = "🔎 Conferindo…"; el("snfBtn").disabled = true;
+      setTimeout(function(){ pedSemNotaRodar(); paintPedidosProg(); snfMostrar(); }, 30);
+    });
+    if (el("snfFechar")) el("snfFechar").addEventListener("click", function(){ PED_SNF.aberto = false; paintPedidosProg(); });
     if (el("snfIr")) el("snfIr").addEventListener("click", function(){
       var de = el("snfDe").value, ate = el("snfAte").value; if (!de || !ate) return;
       if (de > ate){ var t = de; de = ate; ate = t; }
       PED_SNF.de = de; PED_SNF.ate = ate; el("snfIr").disabled = true; el("snfIr").textContent = "Conferindo…";
-      setTimeout(function(){ PED_SNF.erro = ""; try { PED_SNF.res = pedSemNotaConferir(de, ate); } catch (e) { console.error(e); PED_SNF.res = null; PED_SNF.erro = "Não foi possível conferir: " + (e.message || e); } paintPedidosProg(); }, 30);
+      setTimeout(function(){ pedSemNotaRodar(); paintPedidosProg(); snfMostrar(); }, 30);
     });
     el("pedProgCard").querySelectorAll("[data-conf]").forEach(function(b){
       b.addEventListener("click", function(ev){ ev.stopPropagation(); var i = +b.dataset.conf; PED_CONF.aberto = PED_CONF.aberto === i ? -1 : i; PED_CONF.erro = ""; PED_CONF.rasc = null; PED_CONF.okNF = ""; paintPedidosProg();
