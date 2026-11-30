@@ -4,7 +4,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://xargvcvyqzcevbgcjbnx.supabase.co wss://xargvcvyqzcevbgcjbnx.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script>if(window.top!==window.self){document.documentElement.style.display='none';}</script>
 <meta name="robots" content="noindex,nofollow">
-<meta name="app-versao" content="2026-11-18-1">
+<meta name="app-versao" content="2026-11-30-1">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
@@ -8867,20 +8867,21 @@
   })();
 
   /* ---------- Chaves de acesso (Solicitação de Cimento) ---------- */
+  function admLoginEmail(em){ return em ? '<div class="faint" style="font-weight:400;font-size:12px;word-break:break-all">✉ ' + esc(em) + '</div>' : '<div><span class="badge warning" title="Sem e-mail no cadastro: não consegue entrar">sem e-mail</span></div>'; }
   function admChaveInfo(c){
-    if (!c) return '<span class="badge danger">sem chave</span>';
+    if (!c) return '<span class="badge danger">sem senha</span>';
     return '<span class="badge success">ativa</span> <span class="faint">…' + esc(c.final) + ' · criada ' + esc(admFmt(c.criada_em)) + ' · ' + (c.ultimo_uso ? "último uso " + esc(admFmt(c.ultimo_uso)) : "nunca usada") + '</span>';
   }
   function admNorm(s){ return String(s == null ? "" : s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); }
-  var ADM_KFILTROS = [["", "Todas as situações"], ["com", "Com chave"], ["sem", "Sem chave"], ["nunca", "Nunca usada"], ["usada", "Já usada"], ["antiga", "Chave antiga (sem cópia)"]];
+  var ADM_KFILTROS = [["", "Todas as situações"], ["com", "Com senha"], ["sem", "Sem senha"], ["nunca", "Nunca usada"], ["usada", "Já usada"], ["antiga", "Senha antiga (sem cópia)"]];
   function admKBarra(kind, ph, extra){
     var f = ADM.f[kind];
     return '<div class="adm-pad adm-kbar"><input type="search" class="adm-kf" data-kf="' + kind + '" placeholder="' + esc(ph) + '" value="' + esc(f.q) + '" aria-label="Buscar" autocomplete="off">' +
-      '<select class="adm-kf" data-ks="' + kind + '" aria-label="Filtrar pela situação da chave">' + ADM_KFILTROS.map(function(o){ return '<option value="' + o[0] + '"' + (o[0] === f.s ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + '</select>' +
+      '<select class="adm-kf" data-ks="' + kind + '" aria-label="Filtrar pela situação da senha">' + ADM_KFILTROS.map(function(o){ return '<option value="' + o[0] + '"' + (o[0] === f.s ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + '</select>' +
       '<span class="faint adm-kcount" data-kcount="' + kind + '"></span>' + (extra ? '<span class="adm-kextra">' + extra + '</span>' : "") + '</div>';
   }
   function admKTabela(kind, cols, linhas){
-    return '<div class="table-wrap adm-kwrap"><table class="adm-tbl adm-ktbl"><colgroup><col style="width:21%"><col style="width:23%"><col style="width:27%"><col style="width:29%"></colgroup><thead><tr><th>' + cols[0] + '</th><th>' + cols[1] + '</th><th>Chave</th><th>Ações</th></tr></thead><tbody>' + linhas.join("") + '</tbody></table>' +
+    return '<div class="table-wrap adm-kwrap"><table class="adm-tbl adm-ktbl"><colgroup><col style="width:21%"><col style="width:23%"><col style="width:27%"><col style="width:29%"></colgroup><thead><tr><th>' + cols[0] + '</th><th>' + cols[1] + '</th><th>Senha</th><th>Ações</th></tr></thead><tbody>' + linhas.join("") + '</tbody></table>' +
       '<div class="adm-kvazio faint" data-kvazio="' + kind + '" style="display:none">Nenhum resultado para esse filtro.</div></div>';
   }
   function admKLinha(kind, o){
@@ -8890,9 +8891,9 @@
     return '<tr data-k="' + kind + '" ' + o.attr + ' data-q="' + esc(q) + '" data-st="' + st + '"><td class="cell-strong">' + o.c1 + '</td><td class="muted">' + o.c2 + '</td>' +
       '<td>' + admChaveInfo(c) + '<div class="adm-kmanual" style="display:none"></div></td>' +
       '<td><div class="adm-acoes">' +
-      (c ? '<button class="btn-ghost" data-cact="copiar-chave" data-cid="' + esc(c.id) + '"' + (c.copiavel === false ? ' disabled title="Chave antiga (gerada antes da cópia existir): gere uma nova para poder copiar."' : "") + '>Copiar chave</button>' : "") +
-      (o.gerar ? '<button class="btn-ghost" data-cact="' + o.gerar + '">' + (c ? (o.sure ? "Confirmar: gerar nova" : "Gerar nova chave") : "Gerar chave") + '</button>' : "") +
-      (c ? '<button class="btn-ghost" data-cact="chave-off" data-cid="' + esc(c.id) + '">Desativar chave</button>' : "") + '</div></td></tr>';
+      (c ? '<button class="btn-ghost" data-cact="copiar-chave" data-cid="' + esc(c.id) + '"' + (c.copiavel === false ? ' disabled title="Senha antiga (gerada antes da cópia existir): gere uma nova para poder copiar."' : "") + '>Copiar senha</button>' : "") +
+      (o.gerar ? '<button class="btn-ghost" data-cact="' + o.gerar + '">' + (c ? (o.sure ? "Confirmar: gerar nova" : "Gerar nova senha") : "Gerar senha") + '</button>' : "") +
+      (c ? '<button class="btn-ghost" data-cact="chave-off" data-cid="' + esc(c.id) + '">Desativar senha</button>' : "") + '</div></td></tr>';
   }
   function admKFiltrar(kind){
     var card = el("admChavesCard"); if (!card) return;
@@ -8909,17 +8910,17 @@
   el("view-adm").addEventListener("change", function(ev){ var k = ev.target.dataset && ev.target.dataset.ks; if (k){ ADM.f[k].s = ev.target.value; admKFiltrar(k); } });
   function admChavesHtml(){
     var C = ADM.ch; if (!C) return "";
-    var h = '<div class="card" style="margin-bottom:16px;" id="admChavesCard"><div class="card-head"><div><h2>🔑 Chaves de acesso — Solicitação de Cimento</h2><p>Um único link para todas as usinas. Cada usina entra só com a chave dela; cada encarregado, com a dele (vê, autoriza e preenche as usinas vinculadas). A chave fica guardada cifrada: use <b>Copiar chave</b> na linha sempre que precisar (só o administrador copia, e cada cópia fica registrada no histórico).</p></div></div>';
+    var h = '<div class="card" style="margin-bottom:16px;" id="admChavesCard"><div class="card-head"><div><h2>🔑 Acessos — Solicitação de Cimento</h2><p>Um único link para todas as usinas. Cada usina entra com o <b>e-mail da usina + senha</b>; cada encarregado, com o <b>e-mail dele + senha</b> (vê, autoriza e preenche as usinas vinculadas). O e-mail vem do cadastro (Base de Dados › Usinas e encarregados). A senha fica guardada cifrada: use <b>Copiar senha</b> na linha sempre que precisar (só o administrador copia, e cada cópia fica registrada no histórico).</p></div></div>';
     if (ADM.msg && ADM.where === "ch") h += '<div class="adm-msg ' + (ADM.ruim ? "bad" : "ok") + '" role="status">' + esc(ADM.msg) + '</div>';
     h += '<div class="adm-pad"><div class="adm-pw"><input type="text" id="admLinkSol" readonly value="' + esc(solLink()) + '" aria-label="Link das usinas"><button type="button" class="btn-ghost" data-cact="copiar" data-txt="' + esc(solLink()) + '">Copiar link</button></div></div>';
     var nChaves = C.usinas.filter(function(u){ return u.chave; }).length + C.encarregados.filter(function(e){ return e.chave; }).length;
     var armado = ADM.sureKey === "apagar-todas";
-    h += '<div class="adm-pad adm-kexp" style="padding-top:0"><button type="button" class="btn-ghost" data-cact="exportar">⬇ Exportar todas as chaves (Excel)</button><span class="faint">Planilha com a chave de cada usina e de cada encarregado, o link e os contatos — para enviar a todos. Guarde o arquivo com cuidado: quem tem a chave entra.</span></div>';
-    h += '<div class="adm-pad adm-kexp" style="padding-top:0"><button type="button" class="btn-ghost adm-perigo" data-cact="apagar-todas"' + (nChaves ? "" : " disabled") + '>' + (armado ? "Confirmar: apagar as " + nChaves + " chaves" : "🗑 Apagar todas as chaves (" + nChaves + ")") + '</button>' + (armado ? '<button type="button" class="btn-ghost" data-cact="apagar-cancelar">Cancelar</button>' : "") +
-      '<span class="' + (armado ? "adm-aviso" : "faint") + '">' + (armado ? "Atenção: todas as usinas e todos os encarregados perdem o acesso na hora. Depois você gera chaves novas e exporta o Excel." : "Desativa todas as chaves de uma vez (o histórico fica). Útil para recomeçar com chaves novas.") + '</span></div>';
+    h += '<div class="adm-pad adm-kexp" style="padding-top:0"><button type="button" class="btn-ghost" data-cact="exportar">⬇ Exportar todos os acessos (Excel)</button><span class="faint">Planilha com a chave de cada usina e de cada encarregado, o link e os contatos — para enviar a todos. Guarde o arquivo com cuidado: quem tem o e-mail e a senha entra.</span></div>';
+    h += '<div class="adm-pad adm-kexp" style="padding-top:0"><button type="button" class="btn-ghost adm-perigo" data-cact="apagar-todas"' + (nChaves ? "" : " disabled") + '>' + (armado ? "Confirmar: apagar as " + nChaves + " senhas" : "🗑 Apagar todas as senhas (" + nChaves + ")") + '</button>' + (armado ? '<button type="button" class="btn-ghost" data-cact="apagar-cancelar">Cancelar</button>' : "") +
+      '<span class="' + (armado ? "adm-aviso" : "faint") + '">' + (armado ? "Atenção: todas as usinas e todos os encarregados perdem o acesso na hora. Depois você gera senhas novas e exporta o Excel." : "Desativa todas as senhas de uma vez (o histórico fica). Útil para recomeçar com senhas novas.") + '</span></div>';
     if (ADM.revela){
       var R = ADM.revela;
-      h += '<div class="adm-pad"><div class="adm-key-box" role="alert"><b>' + esc(R.titulo) + '</b><p>Copie e envie por um canal seguro. Depois, você ainda pode copiar de novo pelo botão <b>Copiar chave</b> da linha.</p>' +
+      h += '<div class="adm-pad"><div class="adm-key-box" role="alert"><b>' + esc(R.titulo) + '</b><p>Copie e envie por um canal seguro. Depois, você ainda pode copiar de novo pelo botão <b>Copiar senha</b> da linha.</p>' +
         R.linhas.map(function(l){ return '<div class="adm-key-row"><span>' + esc(l.rotulo) + '</span><code>' + esc(l.chave) + '</code><button type="button" class="btn-ghost" data-cact="copiar" data-txt="' + esc(l.chave) + '">Copiar</button></div>'; }).join("") +
         (R.linhas.length > 1 ? '<div class="adm-acoes" style="margin-top:8px"><button type="button" class="btn-ghost" data-cact="copiar" data-txt="' + esc(R.linhas.map(function(l){ return l.rotulo + ": " + l.chave; }).join("\n")) + '">Copiar todas</button></div>' : "") +
         '<div class="adm-acoes" style="margin-top:8px"><button type="button" class="btn-primary btn-inline" data-cact="fechar">Já copiei, fechar</button></div></div></div>';
@@ -8929,20 +8930,20 @@
     var semChave = C.usinas.filter(function(u){ return !u.chave; }).length;
     var hEnc = "", hUs = "";
     hEnc += '<div class="adm-pad faint" style="padding-top:0">O cadastro dos encarregados e das usinas de cada um fica em <b>Base de Dados › Usinas e encarregados</b>. Aqui você gera, copia e desativa as chaves.</div>';
-    hEnc += admKBarra("enc", "Buscar encarregado, usina ou final da chave…", '<button class="btn-ghost" data-cact="lote-enc"' + (semChaveEnc ? "" : " disabled") + '>Gerar chaves dos ' + semChaveEnc + ' encarregado(s) sem chave</button>');
+    hEnc += admKBarra("enc", "Buscar encarregado, usina ou final da senha…", '<button class="btn-ghost" data-cact="lote-enc"' + (semChaveEnc ? "" : " disabled") + '>Gerar senhas dos ' + semChaveEnc + ' encarregado(s) sem senha</button>');
     if (!C.encarregados.length) hEnc += '<div class="adm-pad faint">Nenhum encarregado cadastrado ainda (cadastre em Base de Dados › Usinas e encarregados).</div>';
     else hEnc += admKTabela("enc", ["Encarregado", "Usinas"], C.encarregados.map(function(e){
       var us = (e.usinas || []).map(function(id){ var u = C.usinas.find(function(x){ return x.usina_id === id; }); return u ? u.usina : "?"; });
-      return admKLinha("enc", { attr: 'data-eid="' + esc(e.id) + '"', nome: e.nome, rel: us.join(", "), chave: e.chave,
-        c1: esc(e.nome) + (e.ativo ? "" : ' <span class="badge danger">desativado</span>'),
+      return admKLinha("enc", { attr: 'data-eid="' + esc(e.id) + '"', nome: e.nome + " " + (e.email || ""), rel: us.join(", "), chave: e.chave,
+        c1: esc(e.nome) + (e.ativo ? "" : ' <span class="badge danger">desativado</span>') + admLoginEmail(e.email),
         c2: us.length ? esc(us.join(", ")) : '<span class="faint">nenhuma</span>',
         gerar: e.ativo ? "enc-chave" : "", sure: ADM.sureKey === "e:" + e.id, off: !e.ativo ? "off" : "" });
     }));
 
-    hUs += admKBarra("us", "Buscar usina, encarregado ou final da chave…", '<button class="btn-ghost" data-cact="lote"' + (semChave ? "" : " disabled") + '>Gerar chaves das ' + semChave + ' usina(s) sem chave</button>');
+    hUs += admKBarra("us", "Buscar usina, encarregado ou final da senha…", '<button class="btn-ghost" data-cact="lote"' + (semChave ? "" : " disabled") + '>Gerar senhas das ' + semChave + ' usina(s) sem senha</button>');
     hUs += admKTabela("us", ["Usina", "Encarregado"], C.usinas.map(function(u){
-      return admKLinha("us", { attr: 'data-usid="' + esc(u.usina_id) + '"', nome: u.usina + " " + (u.sigla || ""), rel: u.encarregado || "", chave: u.chave,
-        c1: esc(u.usina), c2: u.encarregado ? esc(u.encarregado) : '<span class="faint">sem encarregado</span>',
+      return admKLinha("us", { attr: 'data-usid="' + esc(u.usina_id) + '"', nome: u.usina + " " + (u.sigla || "") + " " + (u.email || ""), rel: u.encarregado || "", chave: u.chave,
+        c1: esc(u.usina) + admLoginEmail(u.email), c2: u.encarregado ? esc(u.encarregado) : '<span class="faint">sem encarregado</span>',
         gerar: "us-chave", sure: ADM.sureKey === "u:" + u.usina_id, off: "" });
     }));
     h += admDet("enc", "Encarregados (" + C.encarregados.length + ")", hEnc) + admDet("us", "Usinas (" + C.usinas.length + ")", hUs);
@@ -8976,7 +8977,7 @@
       ADM.sureKey = null; b.disabled = true; b.textContent = "Apagando…";
       var rz = await sb.rpc("admin_chaves_apagar_todas");
       if (rz.error) return falha(rz.error);
-      ADM.revela = null; ADM.msg = rz.data + " chave(s) apagada(s). Ninguém entra até você gerar chaves novas."; ADM.ruim = false; await admChavesRecarregar(); admRender(); return;
+      ADM.revela = null; ADM.msg = rz.data + " senha(s) apagada(s). Ninguém entra até você gerar senhas novas."; ADM.ruim = false; await admChavesRecarregar(); admRender(); return;
     }
     if (a === "exportar"){
       var rot1 = b.dataset.rot || b.textContent; b.dataset.rot = rot1; b.disabled = true; b.textContent = "Gerando planilha…";
@@ -8985,10 +8986,10 @@
       if (rx.error){ ADM.msg = dbErr(rx.error); ADM.ruim = true; admRender(); return; }
       if (typeof XLSX === "undefined"){ ADM.msg = "A biblioteca de planilha não carregou. Recarregue a página (Ctrl+F5) e tente de novo."; ADM.ruim = true; admRender(); return; }
       var Dx = rx.data || {}, lk = solLink(), nOk = 0, nSem = 0;
-      var obsX = function(x){ if (x.chave){ nOk++; return ""; } nSem++; return x.tem_chave ? "Chave antiga: gere uma nova para ela entrar na planilha" : "Sem chave: gere uma"; };
-      var aoaU = [["Usina", "Sigla", "Regional", "Encarregado", "WhatsApp da usina", "E-mail da usina", "Chave", "Link", "Observação"]].concat((Dx.usinas || []).map(function(x){
+      var obsX = function(x){ if (x.chave){ nOk++; return ""; } nSem++; return x.tem_chave ? "Senha antiga: gere uma nova para ela entrar na planilha" : "Sem senha: gere uma"; };
+      var aoaU = [["Usina", "Sigla", "Regional", "Encarregado", "WhatsApp da usina", "E-mail da usina", "Senha", "Link", "Observação"]].concat((Dx.usinas || []).map(function(x){
         return [x.usina || "", x.sigla || "", x.regional || "", x.encarregado || "", x.whatsapp || "", x.email || "", x.chave || "", lk, obsX(x)]; }));
-      var aoaE = [["Encarregado", "Usinas dele", "WhatsApp", "E-mail", "Chave", "Link", "Observação"]].concat((Dx.encarregados || []).map(function(x){
+      var aoaE = [["Encarregado", "Usinas dele", "WhatsApp", "E-mail", "Senha", "Link", "Observação"]].concat((Dx.encarregados || []).map(function(x){
         var o = x.ativo === false ? "Desativado" : obsX(x); if (x.ativo === false) { if (x.chave) nOk++; else nSem++; }
         return [x.encarregado || "", x.usinas || "", x.whatsapp || "", x.email || "", x.chave || "", lk, o]; }));
       var wbx = XLSX.utils.book_new();
@@ -8996,9 +8997,9 @@
       var wsE = XLSX.utils.aoa_to_sheet(aoaE); wsE["!cols"] = [{ wch: 26 }, { wch: 46 }, { wch: 18 }, { wch: 30 }, { wch: 28 }, { wch: 46 }, { wch: 44 }];
       XLSX.utils.book_append_sheet(wbx, wsU, "Usinas"); XLSX.utils.book_append_sheet(wbx, wsE, "Encarregados");
       var hoje = new Date().toLocaleDateString("sv-SE", { timeZone: SOL_TZ });
-      try { XLSX.writeFile(wbx, "chaves-solicitacao-cimento-" + hoje + ".xlsx"); }
+      try { XLSX.writeFile(wbx, "acessos-solicitacao-cimento-" + hoje + ".xlsx"); }
       catch (e) { ADM.msg = "Não consegui gerar o arquivo neste navegador."; ADM.ruim = true; admRender(); return; }
-      ADM.msg = "Planilha baixada com " + nOk + " chave(s)." + (nSem ? " " + nSem + " linha(s) ficaram sem chave (sem chave ou chave antiga) — gere as chaves e exporte de novo." : ""); ADM.ruim = false; admRender(); return;
+      ADM.msg = "Planilha baixada com " + nOk + " senha(s)." + (nSem ? " " + nSem + " linha(s) ficaram sem senha (sem senha ou senha antiga) — gere as senhas e exporte de novo." : ""); ADM.ruim = false; admRender(); return;
     }
     if (a === "copiar-chave"){
       var rot0 = b.dataset.rot || b.textContent; b.dataset.rot = rot0; b.disabled = true; b.textContent = "…";
@@ -9023,26 +9024,26 @@
       var r4 = await sb.rpc("admin_chave_gerar", { p_tipo: tipo, p_alvo: alvo });
       if (r4.error) return falha(r4.error);
       var rot = a === "enc-chave" ? "Encarregado " + (C.encarregados.find(function(x){ return x.id === eid; }) || {}).nome : "Usina " + (C.usinas.find(function(x){ return x.usina_id === usid; }) || {}).usina;
-      ADM.revela = { titulo: "Chave gerada — " + rot, linhas: [{ rotulo: rot, chave: String(r4.data) }] }; ADM.msg = ""; await admChavesRecarregar(); admRender();
+      ADM.revela = { titulo: "Senha gerada — " + rot, linhas: [{ rotulo: rot, chave: String(r4.data) }] }; ADM.msg = ""; await admChavesRecarregar(); admRender();
       var bx = document.querySelector(".adm-key-box"); if (bx) bx.scrollIntoView({ block: "center" });
     } else if (a === "lote"){
       var r5 = await sb.rpc("admin_chave_gerar_lote");
       if (r5.error) return falha(r5.error);
       var ls = (r5.data || []).map(function(x){ return { rotulo: "Usina " + x.usina, chave: x.chave }; });
-      ADM.revela = { titulo: ls.length + " chave(s) de usina geradas", linhas: ls }; ADM.msg = ""; await admChavesRecarregar(); admRender();
+      ADM.revela = { titulo: ls.length + " senha(s) de usina geradas", linhas: ls }; ADM.msg = ""; await admChavesRecarregar(); admRender();
       var bx2 = document.querySelector(".adm-key-box"); if (bx2) bx2.scrollIntoView({ block: "start" });
     } else if (a === "lote-enc"){
       var r7 = await sb.rpc("admin_chave_gerar_lote_encarregados");
       if (r7.error) return falha(r7.error);
       var le = (r7.data || []).map(function(x){ return { rotulo: "Encarregado " + x.encarregado, chave: x.chave }; });
-      ADM.revela = { titulo: le.length + " chave(s) de encarregado geradas", linhas: le }; ADM.msg = ""; await admChavesRecarregar(); admRender();
+      ADM.revela = { titulo: le.length + " senha(s) de encarregado geradas", linhas: le }; ADM.msg = ""; await admChavesRecarregar(); admRender();
       var bx3 = document.querySelector(".adm-key-box"); if (bx3) bx3.scrollIntoView({ block: "start" });
     } else if (a === "chave-off"){
       if (ADM.sureKey !== "off:" + b.dataset.cid){ ADM.sureKey = "off:" + b.dataset.cid; b.disabled = false; b.textContent = "Confirmar desativar"; return; }
       ADM.sureKey = null;
       var r6 = await sb.rpc("admin_chave_desativar", { p_chave_id: b.dataset.cid });
       if (r6.error) return falha(r6.error);
-      ADM.msg = "Chave desativada: quem a tinha não entra mais."; ADM.ruim = false; await admChavesRecarregar(); admRender();
+      ADM.msg = "Senha desativada: quem a tinha não entra mais."; ADM.ruim = false; await admChavesRecarregar(); admRender();
     }
   });
 

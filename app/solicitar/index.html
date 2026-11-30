@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://xargvcvyqzcevbgcjbnx.supabase.co; object-src 'none'; base-uri 'self'; form-action 'none'">
 <script>if (window.top !== window.self) { try { window.top.location = window.self.location; } catch (e) { document.documentElement.style.display = "none"; } }</script>
 <meta name="robots" content="noindex, nofollow, noarchive">
-<meta name="app-versao" content="2026-10-23-1">
+<meta name="app-versao" content="2026-11-30-1">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#070a10">
@@ -266,17 +266,24 @@
     </div>
     <form id="loginForm" autocomplete="off">
       <div class="field">
-        <label for="chave">Chave de acesso</label>
+        <label for="email">E-mail</label>
+        <div class="field-input">
+          <span aria-hidden="true">✉️</span>
+          <input type="email" id="email" name="email" autocomplete="username" autocapitalize="off" spellcheck="false" inputmode="email" placeholder="e-mail da usina" required style="letter-spacing:0">
+        </div>
+      </div>
+      <div class="field">
+        <label for="chave">Senha</label>
         <div class="field-input">
           <span aria-hidden="true">🔑</span>
-          <input type="password" id="chave" name="chave" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" required>
-          <button type="button" class="eye" id="olho" aria-label="Mostrar chave" aria-pressed="false" title="Mostrar/ocultar a chave"><svg id="olhoIc" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+          <input type="password" id="chave" name="senha" autocomplete="current-password" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX" required>
+          <button type="button" class="eye" id="olho" aria-label="Mostrar senha" aria-pressed="false" title="Mostrar/ocultar a senha"><svg id="olhoIc" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
         </div>
       </div>
       <label class="manter"><input type="checkbox" id="manter"> Manter conectado neste aparelho</label>
       <button class="btn-primary" type="submit" id="entrar">Entrar</button>
       <p class="login-note" id="loginMsg" role="alert"></p>
-      <p class="login-note" style="margin-top:4px">A chave foi entregue pela Logística. Cada usina tem a sua.</p>
+      <p class="login-note" style="margin-top:4px">Usina: use o e-mail da usina. Encarregado: o seu e-mail. A senha é entregue pela Logística.</p>
       <button type="button" class="btn instalar" id="btnInstalar" hidden>📲 Instalar no celular (ícone na tela inicial)</button>
       <p class="login-note instalar-ios" id="dicaIos" hidden>📲 Para ter o ícone no iPhone: toque em <b>Compartilhar</b> (o quadrado com a seta) e depois em <b>Adicionar à Tela de Início</b>.</p>
     </form>
@@ -387,7 +394,7 @@
   }
 
   /* ---------- Chamadas ---------- */
-  var ERROS = { chave_invalida: "Chave inválida ou desativada. Confira com a Logística.", bloqueado: "Muitas tentativas erradas. Aguarde 10 minutos e tente de novo." };
+  var ERROS = { login_invalido: "E-mail ou senha incorretos. Confira com a Logística.", sessao_invalida: "Sua sessão terminou. Entre de novo com seu e-mail e senha.", chave_invalida: "Acesso desativado. Confira com a Logística.", bloqueado: "Muitas tentativas erradas. Aguarde 10 minutos e tente de novo." };
   function erroTxt(e){
     var m = (e && e.message) || "";
     if (/failed to fetch|networkerror|load failed/i.test(m)) return "Sem conexão com a internet ou com o sistema. Tente de novo.";
@@ -407,14 +414,17 @@
   function msgLogin(t, bad){ var m = $("loginMsg"); m.textContent = t || ""; m.className = "login-note" + (bad ? " bad" : ""); }
   $("olho").addEventListener("click", function(){
     var i = $("chave"), ver = i.type === "password"; i.type = ver ? "text" : "password";
-    this.setAttribute("aria-pressed", ver ? "true" : "false"); this.setAttribute("aria-label", ver ? "Ocultar chave" : "Mostrar chave"); i.focus();
+    this.setAttribute("aria-pressed", ver ? "true" : "false"); this.setAttribute("aria-label", ver ? "Ocultar senha" : "Mostrar senha"); i.focus();
   });
   $("loginForm").addEventListener("submit", async function(ev){
     ev.preventDefault();
-    var c = $("chave").value; if (!c.trim()) return;
+    var em = $("email").value.trim(), c = $("chave").value; if (!em || !c.trim()) return;
     $("entrar").disabled = true; msgLogin("Entrando…");
     try {
-      var ok = await entrar(c);
+      var d0 = await chamar("solic_entrar", { p_email: em, p_senha: c, p_manter: manterMarcado() });
+      var ok = false;
+      if (d0.erro) msgLogin(ERROS[d0.erro] || "Não foi possível entrar.", true);
+      else { try { localStorage.setItem("sol_email", em); } catch (e) { } ok = await entrar(d0.sessao); }
       if (ok){ $("chave").value = ""; $("chave").type = "password"; msgLogin(""); }
     } catch (e) { msgLogin(erroTxt(e), true); }
     $("entrar").disabled = false;
@@ -431,6 +441,7 @@
     return true;
   }
   function sair(){
+    if (S.chave){ try { sb.rpc("solic_sair", { p_chave: S.chave }).then(function(){}, function(){}); } catch (e) { } }
     guardar(""); S.chave = ""; S.d = null; S.estado = null; S.desfazer = null; $("pendente").hidden = true; S.mp = null; S.mpForm = null; clearInterval(S.rel); clearInterval(S.poll);
     $("app").hidden = true; $("login").hidden = false; $("conteudo").innerHTML = ""; msgLogin("");
   }
@@ -1105,7 +1116,8 @@
 
   /* ---------- Início ---------- */
   (async function iniciar(){
-    var c = lembrada(); if (!c) { $("chave").focus(); return; }
+    try { var em0 = localStorage.getItem("sol_email"); if (em0) $("email").value = em0; } catch (e) { }
+    var c = lembrada(); if (!c) { ($("email").value ? $("chave") : $("email")).focus(); return; }
     carregando(true);
     try { await entrar(c); } catch (e) { guardar(""); }
     carregando(false);
