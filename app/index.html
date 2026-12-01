@@ -4,7 +4,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://xargvcvyqzcevbgcjbnx.supabase.co wss://xargvcvyqzcevbgcjbnx.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script>if(window.top!==window.self){document.documentElement.style.display='none';}</script>
 <meta name="robots" content="noindex,nofollow">
-<meta name="app-versao" content="2026-11-30-4">
+<meta name="app-versao" content="2026-12-01-1">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
@@ -8891,7 +8891,14 @@
   })();
 
   /* ---------- Chaves de acesso (Solicitação de Cimento) ---------- */
-  function admLoginEmail(em){ return em ? '<div class="faint" style="font-weight:400;font-size:12px;word-break:break-all">✉ ' + esc(em) + '</div>' : '<div><span class="badge warning" title="Sem e-mail no cadastro: não consegue entrar">sem e-mail</span></div>'; }
+  function admLoginEmail(em, chave){
+    if (ADM.editEm === chave){
+      return '<div class="adm-em-edit" style="display:flex;gap:6px;align-items:center;margin-top:4px;flex-wrap:wrap;"><input type="email" class="adm-em-inp" value="' + esc(em || "") + '" placeholder="e-mail de login" autocomplete="off" spellcheck="false" style="min-width:210px;flex:1;font-weight:400;font-size:12.5px;padding:5px 8px;">' +
+        '<button type="button" class="btn-primary btn-xs" data-cact="em-salvar" style="width:auto;">Salvar</button><button type="button" class="btn-ghost btn-xs" data-cact="em-cancelar">Cancelar</button></div>';
+    }
+    var bt = '<button type="button" class="btn-ghost btn-xs" data-cact="em-editar" data-em="' + esc(chave) + '" title="' + (em ? "Alterar o e-mail de login" : "Adicionar o e-mail de login") + '" style="padding:1px 7px;margin-left:6px;font-size:11.5px;">' + (em ? "✏️ alterar" : "+ adicionar e-mail") + '</button>';
+    return em ? '<div class="faint" style="font-weight:400;font-size:12px;word-break:break-all">✉ ' + esc(em) + bt + '</div>' : '<div><span class="badge warning" title="Sem e-mail: não consegue entrar">sem e-mail</span>' + bt + '</div>';
+  }
   function admChaveInfo(c){
     if (!c) return '<span class="badge danger">sem senha</span>';
     return '<span class="badge success">ativa</span> <span class="faint">…' + esc(c.final) + ' · criada ' + esc(admFmt(c.criada_em)) + ' · ' + (c.ultimo_uso ? "último uso " + esc(admFmt(c.ultimo_uso)) : "nunca usada") + '</span>';
@@ -8934,7 +8941,7 @@
   el("view-adm").addEventListener("change", function(ev){ var k = ev.target.dataset && ev.target.dataset.ks; if (k){ ADM.f[k].s = ev.target.value; admKFiltrar(k); } });
   function admChavesHtml(){
     var C = ADM.ch; if (!C) return "";
-    var h = '<div class="card" style="margin-bottom:16px;" id="admChavesCard"><div class="card-head"><div><h2>🔑 Acessos — Solicitação de Cimento</h2><p>Um único link para todas as usinas. Cada usina entra com o <b>e-mail da usina + senha</b>; cada encarregado, com o <b>e-mail dele + senha</b> (vê, autoriza e preenche as usinas vinculadas). O e-mail vem do cadastro (Base de Dados › Usinas e encarregados). A senha fica guardada cifrada: use <b>Copiar senha</b> na linha sempre que precisar (só o administrador copia, e cada cópia fica registrada no histórico).</p></div></div>';
+    var h = '<div class="card" style="margin-bottom:16px;" id="admChavesCard"><div class="card-head"><div><h2>🔑 Acessos — Solicitação de Cimento</h2><p>Um único link para todas as usinas. Cada usina entra com o <b>e-mail da usina + senha</b>; cada encarregado, com o <b>e-mail dele + senha</b> (vê, autoriza e preenche as usinas vinculadas). Para adicionar ou alterar o e-mail de login, use <b>✏️ alterar</b> / <b>+ adicionar e-mail</b> na própria linha. A senha fica guardada cifrada: use <b>Copiar senha</b> na linha sempre que precisar (só o administrador copia, e cada cópia fica registrada no histórico).</p></div></div>';
     if (ADM.msg && ADM.where === "ch") h += '<div class="adm-msg ' + (ADM.ruim ? "bad" : "ok") + '" role="status">' + esc(ADM.msg) + '</div>';
     h += '<div class="adm-pad"><div class="adm-pw"><input type="text" id="admLinkSol" readonly value="' + esc(solLink()) + '" aria-label="Link das usinas"><button type="button" class="btn-ghost" data-cact="copiar" data-txt="' + esc(solLink()) + '">Copiar link</button></div></div>';
     var nChaves = C.usinas.filter(function(u){ return u.chave; }).length + C.encarregados.filter(function(e){ return e.chave; }).length;
@@ -8953,13 +8960,13 @@
     var semChaveEnc = C.encarregados.filter(function(e){ return e.ativo && !e.chave; }).length;
     var semChave = C.usinas.filter(function(u){ return !u.chave; }).length;
     var hEnc = "", hUs = "";
-    hEnc += '<div class="adm-pad faint" style="padding-top:0">O cadastro dos encarregados e das usinas de cada um fica em <b>Base de Dados › Usinas e encarregados</b>. Aqui você gera, copia e desativa as chaves.</div>';
+    hEnc += '<div class="adm-pad faint" style="padding-top:0">O cadastro dos encarregados e das usinas de cada um fica em <b>Base de Dados › Usinas e encarregados</b>. Aqui você adiciona ou altera o e-mail de login e gera, copia e desativa as senhas.</div>';
     hEnc += admKBarra("enc", "Buscar encarregado, usina ou final da senha…", '<button class="btn-ghost" data-cact="lote-enc"' + (semChaveEnc ? "" : " disabled") + '>Gerar senhas dos ' + semChaveEnc + ' encarregado(s) sem senha</button>');
     if (!C.encarregados.length) hEnc += '<div class="adm-pad faint">Nenhum encarregado cadastrado ainda (cadastre em Base de Dados › Usinas e encarregados).</div>';
     else hEnc += admKTabela("enc", ["Encarregado", "Usinas"], C.encarregados.map(function(e){
       var us = (e.usinas || []).map(function(id){ var u = C.usinas.find(function(x){ return x.usina_id === id; }); return u ? u.usina : "?"; });
       return admKLinha("enc", { attr: 'data-eid="' + esc(e.id) + '"', nome: e.nome + " " + (e.email || ""), rel: us.join(", "), chave: e.chave,
-        c1: esc(e.nome) + (e.ativo ? "" : ' <span class="badge danger">desativado</span>') + admLoginEmail(e.email),
+        c1: esc(e.nome) + (e.ativo ? "" : ' <span class="badge danger">desativado</span>') + admLoginEmail(e.email, "e:" + e.id),
         c2: us.length ? esc(us.join(", ")) : '<span class="faint">nenhuma</span>',
         gerar: e.ativo ? "enc-chave" : "", sure: ADM.sureKey === "e:" + e.id, off: !e.ativo ? "off" : "" });
     }));
@@ -8967,7 +8974,7 @@
     hUs += admKBarra("us", "Buscar usina, encarregado ou final da senha…", '<button class="btn-ghost" data-cact="lote"' + (semChave ? "" : " disabled") + '>Gerar senhas das ' + semChave + ' usina(s) sem senha</button>');
     hUs += admKTabela("us", ["Usina", "Encarregado"], C.usinas.map(function(u){
       return admKLinha("us", { attr: 'data-usid="' + esc(u.usina_id) + '"', nome: u.usina + " " + (u.sigla || "") + " " + (u.email || ""), rel: u.encarregado || "", chave: u.chave,
-        c1: esc(u.usina) + admLoginEmail(u.email), c2: u.encarregado ? esc(u.encarregado) : '<span class="faint">sem encarregado</span>',
+        c1: esc(u.usina) + admLoginEmail(u.email, "u:" + u.usina_id), c2: u.encarregado ? esc(u.encarregado) : '<span class="faint">sem encarregado</span>',
         gerar: "us-chave", sure: ADM.sureKey === "u:" + u.usina_id, off: "" });
     }));
     h += admDet("enc", "Encarregados (" + C.encarregados.length + ")", hEnc) + admDet("us", "Usinas (" + C.usinas.length + ")", hUs);
@@ -8987,6 +8994,12 @@
     if (b){ var o = b.dataset.rot || b.textContent; b.dataset.rot = o; b.textContent = ok ? "Copiado ✔" : "Selecione e copie"; setTimeout(function(){ b.textContent = o; }, 1800); }
     return ok;
   }
+  el("view-adm").addEventListener("keydown", function(ev){
+    if (!ev.target.classList || !ev.target.classList.contains("adm-em-inp")) return;
+    var cx = ev.target.closest(".adm-em-edit"); if (!cx) return;
+    if (ev.key === "Enter"){ ev.preventDefault(); var sv = cx.querySelector('[data-cact="em-salvar"]'); if (sv) sv.click(); }
+    else if (ev.key === "Escape"){ ev.preventDefault(); var cc = cx.querySelector('[data-cact="em-cancelar"]'); if (cc) cc.click(); }
+  });
   el("view-adm").addEventListener("click", async function(ev){
     var b = ev.target.closest && ev.target.closest("[data-cact]"); if (!b || b.disabled) return;
     ADM.where = "ch";
@@ -8994,6 +9007,22 @@
     var falha = function(e){ ADM.msg = dbErr(e); ADM.ruim = true; ADM.sureKey = null; admRender(); };
     if (a === "copiar"){ admCopiar(b.dataset.txt || "", b); return; }
     if (a === "fechar"){ ADM.revela = null; admRender(); return; }
+    if (a === "em-editar"){ ADM.editEm = b.dataset.em; ADM.msg = ""; admRender(); var inp = document.querySelector(".adm-em-inp"); if (inp){ inp.focus(); inp.select(); } return; }
+    if (a === "em-cancelar"){ ADM.editEm = null; admRender(); return; }
+    if (a === "em-salvar"){
+      var ek = ADM.editEm || "", tipoE = ek.charAt(0) === "e" ? "encarregado" : "usina", alvoE = ek.slice(2);
+      var vE = ((tr && tr.querySelector(".adm-em-inp")) || {}).value || "";
+      b.disabled = true; b.textContent = "Salvando…";
+      var rE = await sb.rpc("admin_acesso_email", { p_tipo: tipoE, p_alvo: alvoE, p_email: vE });
+      if (rE.error){ ADM.msg = dbErr(rE.error); ADM.ruim = true; admRender(); var i2 = document.querySelector(".adm-em-inp"); if (i2){ i2.value = vE; i2.focus(); } return; }
+      var novo = rE.data || "";
+      if (tipoE === "usina"){
+        var uRow = C.usinas.find(function(x){ return x.usina_id === alvoE; });
+        if (uRow){ uRow.email = novo || null; var uc = usinasCadastro.find(function(x){ return String(x.usina || "").trim().toUpperCase() === String(uRow.usina || "").trim().toUpperCase(); }); if (uc) uc.emailUsina = novo; }
+      } else { var eRow = C.encarregados.find(function(x){ return x.id === alvoE; }); if (eRow) eRow.email = novo || null; }
+      ADM.editEm = null; ADM.msg = novo ? "E-mail de login salvo: " + novo + ". A senha continua a mesma." : "E-mail removido: esse acesso não consegue mais entrar até ter um e-mail."; ADM.ruim = false;
+      admRender(); return;
+    }
     if (a !== "apagar-todas" && ADM.sureKey === "apagar-todas") ADM.sureKey = null;
     if (a === "apagar-cancelar"){ ADM.sureKey = null; admRender(); return; }
     if (a === "apagar-todas"){
