@@ -4,7 +4,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://xargvcvyqzcevbgcjbnx.supabase.co wss://xargvcvyqzcevbgcjbnx.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script>if(window.top!==window.self){document.documentElement.style.display='none';}</script>
 <meta name="robots" content="noindex,nofollow">
-<meta name="app-versao" content="2026-12-01-2">
+<meta name="app-versao" content="2026-12-01-3">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
@@ -358,8 +358,8 @@
   .adm-kbar input[type=search], .adm-kbar select{background:var(--surface-2); color:var(--text); border:1px solid var(--border-strong); border-radius:6px; padding:8px 11px; font-size:13px; font-family:inherit; min-width:0;}
   .adm-kbar input[type=search]{flex:1 1 260px; max-width:420px;} .adm-kbar select{flex:0 1 220px;}
   .adm-kcount{font-size:12px; white-space:nowrap;} .adm-kextra{margin-left:auto;}
-  .adm-kwrap{height:392px; max-height:none !important; overflow:auto;}
-  .adm-ktbl{table-layout:fixed; width:100%; min-width:900px;}
+  .adm-kwrap{max-height:520px !important; overflow:auto;}
+  .adm-ktbl{table-layout:fixed; width:100%; min-width:1080px;}
   .adm-ktbl td{overflow-wrap:anywhere;}
   #admChavesCard .adm-ktbl .adm-acoes{min-width:0;}
   .adm-kvazio{padding:22px 18px; text-align:center;}
@@ -1950,6 +1950,7 @@
   // A linha passa nos filtros ativos e na busca? exceto = coluna cujo filtro é ignorado
   // (ao abrir o filtro de uma coluna, a lista mostra só o que sobra pelos filtros das OUTRAS colunas, como no Excel).
   function xlLinhaPassa(tr, state, exceto){
+    if (tr.dataset && tr.dataset.xlfora) return false;   // linha tirada por um filtro de fora da planilha (ex.: situação em Adm › Acessos)
     var tds = Array.from(tr.children);
     var ok = Object.keys(state.filters).every(function(cs){
       var c = parseInt(cs, 10), allowed = state.filters[c];
@@ -8748,6 +8749,7 @@
         return '<div class="adm-ck"><div class="adm-ck-top"><b>' + esc(c[2]) + '</b><span class="badge ' + st[0] + '">' + st[1] + '</span><span class="adm-imp adm-imp-' + esc(c[0]) + '">Importância ' + esc(c[0]) + '</span></div><p>' + esc(c[3]) + '</p></div>';
       }).join("") + '</div></div>';
     v.innerHTML = h;
+    ["enc", "us"].forEach(function(k){ var w = v.querySelector('[data-kwrap="' + k + '"]'); if (w) xlEnhance(w.parentNode, "adm-acessos-" + k, [k === "enc" ? 5 : 6]); });
     admKFiltrar("enc"); admKFiltrar("us");
     if (alvo) admRegras();
   }
@@ -8893,11 +8895,15 @@
   /* ---------- Chaves de acesso (Solicitação de Cimento) ---------- */
   function admLoginEmail(em, chave){
     if (ADM.editEm === chave){
-      return '<div class="adm-em-edit" style="display:flex;gap:6px;align-items:center;margin-top:4px;flex-wrap:wrap;"><input type="email" class="adm-em-inp" value="' + esc(em || "") + '" placeholder="e-mail de login" autocomplete="off" spellcheck="false" style="min-width:210px;flex:1;font-weight:400;font-size:12.5px;padding:5px 8px;">' +
-        '<button type="button" class="btn-primary btn-xs" data-cact="em-salvar" style="width:auto;">Salvar</button><button type="button" class="btn-ghost btn-xs" data-cact="em-cancelar">Cancelar</button></div>';
+      return '<div class="adm-em-edit" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;"><input type="email" class="adm-em-inp" value="' + esc(em || "") + '" placeholder="e-mail de login" autocomplete="off" spellcheck="false" style="min-width:180px;flex:1;font-size:12.5px;padding:5px 8px;">' +
+        '<button type="button" class="btn-primary btn-xs xl-ignore" data-cact="em-salvar" style="width:auto;">Salvar</button><button type="button" class="btn-ghost btn-xs xl-ignore" data-cact="em-cancelar">Cancelar</button></div>';
     }
-    var bt = '<button type="button" class="btn-ghost btn-xs" data-cact="em-editar" data-em="' + esc(chave) + '" title="' + (em ? "Alterar o e-mail de login" : "Adicionar o e-mail de login") + '" style="padding:1px 7px;margin-left:6px;font-size:11.5px;">' + (em ? "✏️ alterar" : "+ adicionar e-mail") + '</button>';
-    return em ? '<div class="faint" style="font-weight:400;font-size:12px;word-break:break-all">✉ ' + esc(em) + bt + '</div>' : '<div><span class="badge warning" title="Sem e-mail: não consegue entrar">sem e-mail</span>' + bt + '</div>';
+    var bt = '<button type="button" class="btn-ghost btn-xs xl-ignore" data-cact="em-editar" data-em="' + esc(chave) + '" title="' + (em ? "Alterar o e-mail de login" : "Adicionar o e-mail de login") + '" style="padding:1px 7px;margin-left:6px;font-size:11.5px;">' + (em ? "✏️" : "+ adicionar") + '</button>';
+    return em ? '<span style="word-break:break-all">' + esc(em) + '</span>' + bt : '<span class="badge warning">sem e-mail</span>' + bt;
+  }
+  function admSenhaCel(c){
+    if (!c) return '<span class="badge danger">sem senha</span>';
+    return '<span class="badge success">ativa</span> <span class="faint">…' + esc(c.final) + '</span>' + (c.copiavel === false ? ' <span class="badge neutral">antiga</span>' : '');
   }
   function admChaveInfo(c){
     if (!c) return '<span class="badge danger">sem senha</span>';
@@ -8909,10 +8915,12 @@
     var f = ADM.f[kind];
     return '<div class="adm-pad adm-kbar"><input type="search" class="adm-kf" data-kf="' + kind + '" placeholder="' + esc(ph) + '" value="' + esc(f.q) + '" aria-label="Buscar" autocomplete="off">' +
       '<select class="adm-kf" data-ks="' + kind + '" aria-label="Filtrar pela situação da senha ou do e-mail">' + ADM_KFILTROS.map(function(o){ return '<option value="' + o[0] + '"' + (o[0] === f.s ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + '</select>' +
-      '<span class="faint adm-kcount" data-kcount="' + kind + '"></span>' + (extra ? '<span class="adm-kextra">' + extra + '</span>' : "") + '</div>';
+      (extra ? '<span class="adm-kextra">' + extra + '</span>' : "") + '</div>';
   }
+  // cols: [[título, largura%], …] — a última é sempre "Ações"
   function admKTabela(kind, cols, linhas){
-    return '<div class="table-wrap adm-kwrap"><table class="adm-tbl adm-ktbl"><colgroup><col style="width:21%"><col style="width:23%"><col style="width:27%"><col style="width:29%"></colgroup><thead><tr><th>' + cols[0] + '</th><th>' + cols[1] + '</th><th>Senha</th><th>Ações</th></tr></thead><tbody>' + linhas.join("") + '</tbody></table>' +
+    return '<div class="table-wrap adm-kwrap" data-kwrap="' + kind + '"><table class="adm-tbl adm-ktbl"><colgroup>' + cols.map(function(c){ return '<col style="width:' + c[1] + '%">'; }).join("") + '</colgroup><thead><tr>' +
+      cols.map(function(c){ return '<th>' + c[0] + '</th>'; }).join("") + '</tr></thead><tbody>' + linhas.join("") + '</tbody></table>' +
       '<div class="adm-kvazio faint" data-kvazio="' + kind + '" style="display:none">Nenhum resultado para esse filtro.</div></div>';
   }
   function admKLinha(kind, o){
@@ -8920,8 +8928,9 @@
     if (o.off) st += " " + o.off;
     if (!o.email) st += " sememail";
     var q = admNorm(o.nome + " " + o.rel + " " + (c ? c.final : ""));
-    return '<tr data-k="' + kind + '" ' + o.attr + ' data-q="' + esc(q) + '" data-st="' + st + '"><td class="cell-strong">' + o.c1 + '</td><td class="muted">' + o.c2 + '</td>' +
-      '<td>' + admChaveInfo(c) + '<div class="adm-kmanual" style="display:none"></div></td>' +
+    return '<tr data-k="' + kind + '" ' + o.attr + ' data-q="' + esc(q) + '" data-st="' + st + '">' + o.cels.map(function(x, i){ return '<td' + (i === 0 ? ' class="cell-strong"' : '') + '>' + x + '</td>'; }).join("") +
+      '<td>' + admSenhaCel(c) + '<div class="adm-kmanual" style="display:none"></div></td>' +
+      '<td class="muted">' + (c ? (c.ultimo_uso ? esc(admFmt(c.ultimo_uso)) : "nunca usada") : "—") + '</td>' +
       '<td><div class="adm-acoes">' +
       (c ? '<button class="btn-ghost" data-cact="copiar-chave" data-cid="' + esc(c.id) + '"' + (c.copiavel === false ? ' disabled title="Senha antiga (gerada antes da cópia existir): gere uma nova para poder copiar."' : "") + '>Copiar senha</button>' : "") +
       (o.gerar ? '<button class="btn-ghost" data-cact="' + o.gerar + '">' + (c ? (o.sure ? "Confirmar: gerar nova" : "Gerar nova senha") : "Gerar senha") + '</button>' : "") +
@@ -8929,13 +8938,13 @@
   }
   function admKFiltrar(kind){
     var card = el("admChavesCard"); if (!card) return;
-    var f = ADM.f[kind], q = admNorm(f.q).trim(), n = 0;
-    var rows = card.querySelectorAll('tbody tr[data-k="' + kind + '"]');
-    rows.forEach(function(tr){
-      var ok = (!q || tr.dataset.q.indexOf(q) >= 0) && (!f.s || (" " + tr.dataset.st + " ").indexOf(" " + f.s + " ") >= 0);
-      tr.style.display = ok ? "" : "none"; if (ok) n++;
-    });
-    var c = card.querySelector('[data-kcount="' + kind + '"]'); if (c) c.textContent = n === rows.length ? rows.length + " no total" : n + " de " + rows.length;
+    var f = ADM.f[kind], wrap = card.querySelector('[data-kwrap="' + kind + '"]'); if (!wrap) return;
+    var table = wrap.querySelector("table"), rows = table.querySelectorAll("tbody tr");
+    var q = admNorm(f.q).trim();
+    rows.forEach(function(tr){ var ok = (!q || tr.dataset.q.indexOf(q) >= 0) && (!f.s || (" " + tr.dataset.st + " ").indexOf(" " + f.s + " ") >= 0); if (ok) delete tr.dataset.xlfora; else tr.dataset.xlfora = "1"; });
+    if (table.__xlKey) xlApplyState(table, table.__xlKey);
+    else rows.forEach(function(tr){ tr.style.display = tr.dataset.xlfora ? "none" : ""; });
+    var n = Array.prototype.filter.call(rows, function(tr){ return tr.style.display !== "none"; }).length;
     var v = card.querySelector('[data-kvazio="' + kind + '"]'); if (v) v.style.display = rows.length && !n ? "" : "none";
   }
   el("view-adm").addEventListener("input", function(ev){ var k = ev.target.dataset && ev.target.dataset.kf; if (k){ ADM.f[k].q = ev.target.value; admKFiltrar(k); } });
@@ -8964,18 +8973,17 @@
     hEnc += '<div class="adm-pad faint" style="padding-top:0">O cadastro dos encarregados e das usinas de cada um fica em <b>Base de Dados › Usinas e encarregados</b>. Aqui você adiciona ou altera o e-mail de login e gera, copia e desativa as senhas.</div>';
     hEnc += admKBarra("enc", "Buscar encarregado, usina ou final da senha…", '<button class="btn-ghost" data-cact="lote-enc"' + (semChaveEnc ? "" : " disabled") + '>Gerar senhas dos ' + semChaveEnc + ' encarregado(s) sem senha</button>');
     if (!C.encarregados.length) hEnc += '<div class="adm-pad faint">Nenhum encarregado cadastrado ainda (cadastre em Base de Dados › Usinas e encarregados).</div>';
-    else hEnc += admKTabela("enc", ["Encarregado", "Usinas"], C.encarregados.map(function(e){
+    else hEnc += admKTabela("enc", [["Encarregado", 15], ["E-mail de login", 21], ["Usinas", 20], ["Senha", 11], ["Último uso", 12], ["Ações", 21]], C.encarregados.map(function(e){
       var us = (e.usinas || []).map(function(id){ var u = C.usinas.find(function(x){ return x.usina_id === id; }); return u ? u.usina : "?"; });
       return admKLinha("enc", { email: e.email, attr: 'data-eid="' + esc(e.id) + '"', nome: e.nome + " " + (e.email || ""), rel: us.join(", "), chave: e.chave,
-        c1: esc(e.nome) + (e.ativo ? "" : ' <span class="badge danger">desativado</span>') + admLoginEmail(e.email, "e:" + e.id),
-        c2: us.length ? esc(us.join(", ")) : '<span class="faint">nenhuma</span>',
+        cels: [esc(e.nome) + (e.ativo ? "" : ' <span class="badge danger">desativado</span>'), admLoginEmail(e.email, "e:" + e.id), us.length ? esc(us.join(", ")) : '<span class="faint">nenhuma</span>'],
         gerar: e.ativo ? "enc-chave" : "", sure: ADM.sureKey === "e:" + e.id, off: !e.ativo ? "off" : "" });
     }));
 
     hUs += admKBarra("us", "Buscar usina, encarregado ou final da senha…", '<button class="btn-ghost" data-cact="lote"' + (semChave ? "" : " disabled") + '>Gerar senhas das ' + semChave + ' usina(s) sem senha</button>');
-    hUs += admKTabela("us", ["Usina", "Encarregado"], C.usinas.map(function(u){
+    hUs += admKTabela("us", [["Usina", 14], ["Sigla", 7], ["E-mail de login", 21], ["Encarregado", 13], ["Senha", 11], ["Último uso", 12], ["Ações", 22]], C.usinas.map(function(u){
       return admKLinha("us", { email: u.email, attr: 'data-usid="' + esc(u.usina_id) + '"', nome: u.usina + " " + (u.sigla || "") + " " + (u.email || ""), rel: u.encarregado || "", chave: u.chave,
-        c1: esc(u.usina) + admLoginEmail(u.email, "u:" + u.usina_id), c2: u.encarregado ? esc(u.encarregado) : '<span class="faint">sem encarregado</span>',
+        cels: [esc(u.usina), esc(u.sigla || ""), admLoginEmail(u.email, "u:" + u.usina_id), u.encarregado ? esc(u.encarregado) : '<span class="faint">sem encarregado</span>'],
         gerar: "us-chave", sure: ADM.sureKey === "u:" + u.usina_id, off: "" });
     }));
     h += admDet("enc", "Encarregados (" + C.encarregados.length + ")", hEnc) + admDet("us", "Usinas (" + C.usinas.length + ")", hUs);
