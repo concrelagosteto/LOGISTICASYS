@@ -4,7 +4,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://xargvcvyqzcevbgcjbnx.supabase.co wss://xargvcvyqzcevbgcjbnx.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script>if(window.top!==window.self){document.documentElement.style.display='none';}</script>
 <meta name="robots" content="noindex,nofollow">
-<meta name="app-versao" content="2026-12-01-3">
+<meta name="app-versao" content="2026-12-01-4">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
@@ -8899,7 +8899,8 @@
         '<button type="button" class="btn-primary btn-xs xl-ignore" data-cact="em-salvar" style="width:auto;">Salvar</button><button type="button" class="btn-ghost btn-xs xl-ignore" data-cact="em-cancelar">Cancelar</button></div>';
     }
     var bt = '<button type="button" class="btn-ghost btn-xs xl-ignore" data-cact="em-editar" data-em="' + esc(chave) + '" title="' + (em ? "Alterar o e-mail de login" : "Adicionar o e-mail de login") + '" style="padding:1px 7px;margin-left:6px;font-size:11.5px;">' + (em ? "✏️" : "+ adicionar") + '</button>';
-    return em ? '<span style="word-break:break-all">' + esc(em) + '</span>' + bt : '<span class="badge warning">sem e-mail</span>' + bt;
+    var cp = '<button type="button" class="btn-ghost btn-xs xl-ignore" data-cact="copiar" data-txt="' + esc(em || "") + '" title="Copiar o e-mail" style="padding:1px 7px;margin-left:6px;font-size:11.5px;">⧉</button>';
+    return em ? '<span style="word-break:break-all">' + esc(em) + '</span>' + cp + bt : '<span class="badge warning">sem e-mail</span>' + bt;
   }
   function admSenhaCel(c){
     if (!c) return '<span class="badge danger">sem senha</span>';
@@ -8932,6 +8933,7 @@
       '<td>' + admSenhaCel(c) + '<div class="adm-kmanual" style="display:none"></div></td>' +
       '<td class="muted">' + (c ? (c.ultimo_uso ? esc(admFmt(c.ultimo_uso)) : "nunca usada") : "—") + '</td>' +
       '<td><div class="adm-acoes">' +
+      (c && o.email ? '<button class="btn-ghost" data-cact="copiar-login" data-cid="' + esc(c.id) + '" data-email="' + esc(o.email) + '"' + (c.copiavel === false ? ' disabled title="Senha antiga: gere uma nova para poder copiar."' : ' title="Copia o link, o e-mail e a senha, prontos para enviar ou preencher"') + '>Copiar e-mail e senha</button>' : "") +
       (c ? '<button class="btn-ghost" data-cact="copiar-chave" data-cid="' + esc(c.id) + '"' + (c.copiavel === false ? ' disabled title="Senha antiga (gerada antes da cópia existir): gere uma nova para poder copiar."' : "") + '>Copiar senha</button>' : "") +
       (o.gerar ? '<button class="btn-ghost" data-cact="' + o.gerar + '">' + (c ? (o.sure ? "Confirmar: gerar nova" : "Gerar nova senha") : "Gerar senha") + '</button>' : "") +
       (c ? '<button class="btn-ghost" data-cact="chave-off" data-cid="' + esc(c.id) + '">Desativar senha</button>' : "") + '</div></td></tr>';
@@ -9063,18 +9065,19 @@
       catch (e) { ADM.msg = "Não consegui gerar o arquivo neste navegador."; ADM.ruim = true; admRender(); return; }
       ADM.msg = "Planilha baixada com " + nOk + " senha(s)." + (nSem ? " " + nSem + " linha(s) ficaram sem senha (sem senha ou senha antiga) — gere as senhas e exporte de novo." : ""); ADM.ruim = false; admRender(); return;
     }
-    if (a === "copiar-chave"){
+    if (a === "copiar-chave" || a === "copiar-login"){
       var rot0 = b.dataset.rot || b.textContent; b.dataset.rot = rot0; b.disabled = true; b.textContent = "…";
       var rr = await sb.rpc("admin_chave_revelar", { p_chave_id: b.dataset.cid });
       b.disabled = false;
       if (rr.error){ b.textContent = rot0; ADM.msg = dbErr(rr.error); ADM.ruim = true; admRender(); return; }
       var chv = String(rr.data), copiou = false;
+      if (a === "copiar-login") chv = "Acesso — Solicitação de Cimento\nLink: " + solLink() + "\nE-mail: " + (b.dataset.email || "") + "\nSenha: " + chv;
       try { await navigator.clipboard.writeText(chv); copiou = true; } catch (e) {
         try { var ta = document.createElement("textarea"); ta.value = chv; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); copiou = document.execCommand("copy"); ta.remove(); } catch (e2) { }
       }
       var man = tr && tr.querySelector(".adm-kmanual");
       if (copiou){ b.textContent = "Copiado ✔"; if (man) man.style.display = "none"; setTimeout(function(){ b.textContent = rot0; }, 1800); }
-      else { b.textContent = rot0; if (man){ man.innerHTML = '<code class="adm-kcode">' + esc(chv) + '</code>'; man.style.display = ""; } }
+      else { b.textContent = rot0; if (man){ man.innerHTML = '<code class="adm-kcode" style="white-space:pre-wrap">' + esc(chv) + '</code>'; man.style.display = ""; } }
       return;
     }
     b.disabled = true;
