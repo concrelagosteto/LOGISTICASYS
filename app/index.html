@@ -4,7 +4,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://xargvcvyqzcevbgcjbnx.supabase.co wss://xargvcvyqzcevbgcjbnx.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script>if(window.top!==window.self){document.documentElement.style.display='none';}</script>
 <meta name="robots" content="noindex,nofollow">
-<meta name="app-versao" content="2026-12-01-1">
+<meta name="app-versao" content="2026-12-01-2">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
@@ -8904,11 +8904,11 @@
     return '<span class="badge success">ativa</span> <span class="faint">…' + esc(c.final) + ' · criada ' + esc(admFmt(c.criada_em)) + ' · ' + (c.ultimo_uso ? "último uso " + esc(admFmt(c.ultimo_uso)) : "nunca usada") + '</span>';
   }
   function admNorm(s){ return String(s == null ? "" : s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); }
-  var ADM_KFILTROS = [["", "Todas as situações"], ["com", "Com senha"], ["sem", "Sem senha"], ["nunca", "Nunca usada"], ["usada", "Já usada"], ["antiga", "Senha antiga (sem cópia)"]];
+  var ADM_KFILTROS = [["", "Todas as situações"], ["com", "Com senha"], ["sem", "Sem senha"], ["nunca", "Nunca usada"], ["usada", "Já usada"], ["antiga", "Senha antiga (sem cópia)"], ["sememail", "Sem e-mail"]];
   function admKBarra(kind, ph, extra){
     var f = ADM.f[kind];
     return '<div class="adm-pad adm-kbar"><input type="search" class="adm-kf" data-kf="' + kind + '" placeholder="' + esc(ph) + '" value="' + esc(f.q) + '" aria-label="Buscar" autocomplete="off">' +
-      '<select class="adm-kf" data-ks="' + kind + '" aria-label="Filtrar pela situação da senha">' + ADM_KFILTROS.map(function(o){ return '<option value="' + o[0] + '"' + (o[0] === f.s ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + '</select>' +
+      '<select class="adm-kf" data-ks="' + kind + '" aria-label="Filtrar pela situação da senha ou do e-mail">' + ADM_KFILTROS.map(function(o){ return '<option value="' + o[0] + '"' + (o[0] === f.s ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + '</select>' +
       '<span class="faint adm-kcount" data-kcount="' + kind + '"></span>' + (extra ? '<span class="adm-kextra">' + extra + '</span>' : "") + '</div>';
   }
   function admKTabela(kind, cols, linhas){
@@ -8918,6 +8918,7 @@
   function admKLinha(kind, o){
     var c = o.chave, st = c ? "com " + (c.ultimo_uso ? "usada" : "nunca") + (c.copiavel === false ? " antiga" : "") : "sem";
     if (o.off) st += " " + o.off;
+    if (!o.email) st += " sememail";
     var q = admNorm(o.nome + " " + o.rel + " " + (c ? c.final : ""));
     return '<tr data-k="' + kind + '" ' + o.attr + ' data-q="' + esc(q) + '" data-st="' + st + '"><td class="cell-strong">' + o.c1 + '</td><td class="muted">' + o.c2 + '</td>' +
       '<td>' + admChaveInfo(c) + '<div class="adm-kmanual" style="display:none"></div></td>' +
@@ -8965,7 +8966,7 @@
     if (!C.encarregados.length) hEnc += '<div class="adm-pad faint">Nenhum encarregado cadastrado ainda (cadastre em Base de Dados › Usinas e encarregados).</div>';
     else hEnc += admKTabela("enc", ["Encarregado", "Usinas"], C.encarregados.map(function(e){
       var us = (e.usinas || []).map(function(id){ var u = C.usinas.find(function(x){ return x.usina_id === id; }); return u ? u.usina : "?"; });
-      return admKLinha("enc", { attr: 'data-eid="' + esc(e.id) + '"', nome: e.nome + " " + (e.email || ""), rel: us.join(", "), chave: e.chave,
+      return admKLinha("enc", { email: e.email, attr: 'data-eid="' + esc(e.id) + '"', nome: e.nome + " " + (e.email || ""), rel: us.join(", "), chave: e.chave,
         c1: esc(e.nome) + (e.ativo ? "" : ' <span class="badge danger">desativado</span>') + admLoginEmail(e.email, "e:" + e.id),
         c2: us.length ? esc(us.join(", ")) : '<span class="faint">nenhuma</span>',
         gerar: e.ativo ? "enc-chave" : "", sure: ADM.sureKey === "e:" + e.id, off: !e.ativo ? "off" : "" });
@@ -8973,7 +8974,7 @@
 
     hUs += admKBarra("us", "Buscar usina, encarregado ou final da senha…", '<button class="btn-ghost" data-cact="lote"' + (semChave ? "" : " disabled") + '>Gerar senhas das ' + semChave + ' usina(s) sem senha</button>');
     hUs += admKTabela("us", ["Usina", "Encarregado"], C.usinas.map(function(u){
-      return admKLinha("us", { attr: 'data-usid="' + esc(u.usina_id) + '"', nome: u.usina + " " + (u.sigla || "") + " " + (u.email || ""), rel: u.encarregado || "", chave: u.chave,
+      return admKLinha("us", { email: u.email, attr: 'data-usid="' + esc(u.usina_id) + '"', nome: u.usina + " " + (u.sigla || "") + " " + (u.email || ""), rel: u.encarregado || "", chave: u.chave,
         c1: esc(u.usina) + admLoginEmail(u.email, "u:" + u.usina_id), c2: u.encarregado ? esc(u.encarregado) : '<span class="faint">sem encarregado</span>',
         gerar: "us-chave", sure: ADM.sureKey === "u:" + u.usina_id, off: "" });
     }));
