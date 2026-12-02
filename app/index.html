@@ -4,7 +4,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://xargvcvyqzcevbgcjbnx.supabase.co wss://xargvcvyqzcevbgcjbnx.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script>if(window.top!==window.self){document.documentElement.style.display='none';}</script>
 <meta name="robots" content="noindex,nofollow">
-<meta name="app-versao" content="2026-12-01-4">
+<meta name="app-versao" content="2026-12-02-1">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
@@ -8893,6 +8893,20 @@
   })();
 
   /* ---------- Chaves de acesso (Solicitação de Cimento) ---------- */
+  // Mensagem que o "Copiar e-mail e senha" das usinas copia (o acesso vai no final)
+  var ADM_MSG_USINA = [
+    "Olá! 👋", "",
+    "A partir de agora, a solicitação de cimento será feita pelo nosso portal. Abaixo está o acesso da usina (link, e-mail e senha).", "",
+    "Como funciona:",
+    "* Todo dia, ATÉ às 16:00, informem quanto cimento a usina precisa: material, quantidade de carretas, data e período.",
+    "* Se não precisar de cimento, marquem \"Sem necessidade\" e enviem. É importante responder todos os dias.",
+    "* Depois das 16:00, o pedido só entra com autorização do encarregado e sem garantia de disponibilidade de entrega.",
+    "* Em \"Meus pedidos\" vocês acompanham o que foi programado, as placas e as notas.", "",
+    "Dica: no celular da usina, marquem \"Manter conectado neste aparelho\" e adicionem o link à tela inicial.", "",
+    "⚠️ Não compartilhem a senha fora da equipe da usina. Se precisarem de uma nova, é só falar com a Logística.", "",
+    "Qualquer dúvida, estamos à disposição.",
+    "Logística Concrelagos"
+  ].join("\n");
   function admLoginEmail(em, chave){
     if (ADM.editEm === chave){
       return '<div class="adm-em-edit" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;"><input type="email" class="adm-em-inp" value="' + esc(em || "") + '" placeholder="e-mail de login" autocomplete="off" spellcheck="false" style="min-width:180px;flex:1;font-size:12.5px;padding:5px 8px;">' +
@@ -8933,7 +8947,7 @@
       '<td>' + admSenhaCel(c) + '<div class="adm-kmanual" style="display:none"></div></td>' +
       '<td class="muted">' + (c ? (c.ultimo_uso ? esc(admFmt(c.ultimo_uso)) : "nunca usada") : "—") + '</td>' +
       '<td><div class="adm-acoes">' +
-      (c && o.email ? '<button class="btn-ghost" data-cact="copiar-login" data-cid="' + esc(c.id) + '" data-email="' + esc(o.email) + '"' + (c.copiavel === false ? ' disabled title="Senha antiga: gere uma nova para poder copiar."' : ' title="Copia o link, o e-mail e a senha, prontos para enviar ou preencher"') + '>Copiar e-mail e senha</button>' : "") +
+      (c && o.email ? '<button class="btn-ghost" data-cact="copiar-login" data-cid="' + esc(c.id) + '" data-email="' + esc(o.email) + '"' + (c.copiavel === false ? ' disabled title="Senha antiga: gere uma nova para poder copiar."' : ' title="Copia a mensagem para a usina com o link, o e-mail e a senha no final, pronta para colar no WhatsApp"') + '>Copiar e-mail e senha</button>' : "") +
       (c ? '<button class="btn-ghost" data-cact="copiar-chave" data-cid="' + esc(c.id) + '"' + (c.copiavel === false ? ' disabled title="Senha antiga (gerada antes da cópia existir): gere uma nova para poder copiar."' : "") + '>Copiar senha</button>' : "") +
       (o.gerar ? '<button class="btn-ghost" data-cact="' + o.gerar + '">' + (c ? (o.sure ? "Confirmar: gerar nova" : "Gerar nova senha") : "Gerar senha") + '</button>' : "") +
       (c ? '<button class="btn-ghost" data-cact="chave-off" data-cid="' + esc(c.id) + '">Desativar senha</button>' : "") + '</div></td></tr>';
@@ -9071,7 +9085,10 @@
       b.disabled = false;
       if (rr.error){ b.textContent = rot0; ADM.msg = dbErr(rr.error); ADM.ruim = true; admRender(); return; }
       var chv = String(rr.data), copiou = false;
-      if (a === "copiar-login") chv = "Acesso — Solicitação de Cimento\nLink: " + solLink() + "\nE-mail: " + (b.dataset.email || "") + "\nSenha: " + chv;
+      if (a === "copiar-login"){
+        var blocoAcesso = "Acesso — Solicitação de Cimento\nLink: " + solLink() + "\nE-mail: " + (b.dataset.email || "") + "\nSenha: " + chv;
+        chv = tr && tr.dataset.k === "us" ? ADM_MSG_USINA + "\n\n" + blocoAcesso : blocoAcesso;
+      }
       try { await navigator.clipboard.writeText(chv); copiou = true; } catch (e) {
         try { var ta = document.createElement("textarea"); ta.value = chv; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); copiou = document.execCommand("copy"); ta.remove(); } catch (e2) { }
       }
