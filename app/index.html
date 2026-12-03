@@ -4,7 +4,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://xargvcvyqzcevbgcjbnx.supabase.co wss://xargvcvyqzcevbgcjbnx.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script>if(window.top!==window.self){document.documentElement.style.display='none';}</script>
 <meta name="robots" content="noindex,nofollow">
-<meta name="app-versao" content="2026-12-02-2">
+<meta name="app-versao" content="2026-12-03-1">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
@@ -9835,29 +9835,38 @@
     sl.forEach(function(x){ var f = x.fabrica || ccFabricaPara(usina, x.material, iso); for (var i = 0; i < (x.carretas || 1); i++) out.push(f); });
     return out;
   }
-  // Assim que a usina pede, a fábrica da linha dela já aparece preenchida na Programação (dias de hoje em diante).
-  // Carreta e nº do pedido continuam com a Logística. Só preenche linha com fábrica vazia, uma vez por sessão
+  // Assim que a usina pede, a linha dela já aparece na Programação (dias de hoje em diante) com a fábrica e
+  // um "01 CARRETA" para cada carreta pedida. A placa de verdade e o nº do pedido continuam com a Logística. Só preenche linha com fábrica vazia, uma vez por sessão
   // (se alguém apagar a fábrica de propósito, não volta sozinha).
   var PROG_AUTO_FEITO = {}, PROG_SN_FEITO = {};
+  // "01 CARRETA": marcador da quantidade pedida pela usina, até a Logística pôr a placa de verdade
+  function progCarretaProvisoria(p){ return /^\s*\d{1,2}\s*CARRETAS?\s*$/i.test(String(p || "")); }
+  function progCarretasProvisorias(n){ var a = []; for (var i = 0; i < n; i++) a.push("01 CARRETA"); return multiJoin(a); }
+  function progSoProvisorias(carretas){ return multiListFrom(carretas).filter(Boolean).every(progCarretaProvisoria); }
   function progAutoPreencher(){
     if (!SILO.d || !ME || ME.papel === "leitura" || !SNAP) return false;   // só depois de carregar tudo (senão não salva)
     var hoje = toISO(TODAY), mudou = false;
     Object.keys(SOL_PROG).forEach(function(k){
       var iso = k.slice(0, 10); if (iso < hoje) return;
       var nu = k.slice(11), usina = MASTER_USINAS.find(function(u){ return solNorm(u) === nu; }); if (!usina) return;
-      var sug = progFabricasSugeridas(iso, usina).filter(Boolean); if (!sug.length) return;
-      var assin = multiJoin(sug); if (PROG_AUTO_FEITO[k] === assin) return;   // já aplicado para ESTE pedido (versão nova da usina = assinatura nova)
+      var sugT = progFabricasSugeridas(iso, usina), nCarr = sugT.length;
+      var sug = sugT.filter(Boolean); if (!sug.length && !nCarr) return;
+      var assin = multiJoin(sug) + "#" + nCarr; if (PROG_AUTO_FEITO[k] === assin) return;   // já aplicado para ESTE pedido (versão nova da usina = assinatura nova)
       var day = cementScheduleByDate[iso], e = day && day.entries.find(function(x){ return entryKey(x) === usina; });
       if (e && stAdia(e.status)){ PROG_AUTO_FEITO[k] = assin; return; }
       var atual = e ? multiListFrom(e.fabrica).filter(Boolean) : [];
-      if (atual.length){
-        // a usina mandou nova solicitação (ex.: de CP2 ×1 + POZ ×2 para CP2 ×2 + POZ ×1): refaz as fábricas pré-preenchidas,
-        // mas só enquanto a Logística ainda não pôs carreta e não escolheu à mão um cimento fora do pedido
-        var semCarreta = !multiListFrom(e.carretas).filter(Boolean).length, soDoPedido = atual.every(function(f){ return sug.indexOf(f) !== -1; });
-        if (semCarreta && soDoPedido && multiJoin(atual) !== assin){ e.fabrica = assin; mudou = true; }
+      var fabSug = multiJoin(sug), carrSug = progCarretasProvisorias(nCarr);
+      if (atual.length || (e && temValor(e.carretas))){
+        // a usina mandou nova solicitação (ex.: de CP2 ×1 + POZ ×2 para CP2 ×2 + POZ ×1): refaz as fábricas e os "01 CARRETA"
+        // pré-preenchidos, mas só enquanto a Logística ainda não pôs placa de verdade e não escolheu à mão um cimento fora do pedido
+        var semCarreta = progSoProvisorias(e.carretas), soDoPedido = atual.every(function(f){ return sug.indexOf(f) !== -1; });
+        if (semCarreta && soDoPedido){
+          if (sug.length && multiJoin(atual) !== fabSug){ e.fabrica = fabSug; mudou = true; }
+          if ((e.carretas || "") !== carrSug){ e.carretas = carrSug; mudou = true; }
+        }
         PROG_AUTO_FEITO[k] = assin; return;
       }
-      e = getOrCreateEntry(iso, usina); e.fabrica = assin; PROG_AUTO_FEITO[k] = assin; mudou = true;
+      e = getOrCreateEntry(iso, usina); if (sug.length) e.fabrica = fabSug; e.carretas = carrSug; PROG_AUTO_FEITO[k] = assin; mudou = true;
     });
     // "Sem necessidade": linha sem carreta e sem status recebe o status (roxo); se a usina depois mandou pedido para o dia, tira
     Object.keys(SOL_SEMNEC).forEach(function(k){
