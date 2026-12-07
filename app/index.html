@@ -4,7 +4,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://xargvcvyqzcevbgcjbnx.supabase.co wss://xargvcvyqzcevbgcjbnx.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script>if(window.top!==window.self){document.documentElement.style.display='none';}</script>
 <meta name="robots" content="noindex,nofollow">
-<meta name="app-versao" content="2026-12-03-1">
+<meta name="app-versao" content="2026-12-07-1">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
@@ -1478,6 +1478,29 @@
     "CONTAGEM II","OLHOS D'AGUA","PARÁ DE MINAS","BETIM","JUATUBA","ABAETÉ","BOM DESPACHO","POMPEU"
   ];
 
+  // Região de cada usina (filtro "Região" da Programação de Cimento). Usina que não estiver aqui cai em "Outras".
+  var REGIOES_USINAS = [
+    ["Rio", ["TAQUARA","GARDÊNIA","BANGU","SANTA CRUZ","DUQUE DE CAXIAS","BELFORD ROXO","CHÁCARAS","SÃO GONÇALO","MARICÁ","TANGUÁ"]],
+    ["Região dos Lagos", ["SAQUAREMA","ARARUAMA","SÃO PEDRO"]],
+    ["Norte Fluminense", ["RIO DAS OSTRAS","MACAE","CAMPOS","BOM JESUS","ITALVA"]],
+    ["Interior RJ/MG", ["PARAÍBA DO SUL","PETRÓPOLIS","PATY ALFERES","POUSO ALTO","SÃO LOURENÇO","BARRA DO PIRAI","VALENÇA","VOLTA REDONDA","RESENDE",
+      "UBÁ","PÁDUA","CANTAGALO","GUAÇUI","CARANGOLA","IBATIBA","REDUTO","S.J. MANHUAÇU","MURIAÉ","ITAPERUNA","JUIZ DE FORA","JUIZ DE FORA II"]],
+    ["São Paulo", ["GUARATINGUETÁ","JACAREÍ","S. JOSÉ DOS CAMPOS","POÁ","GUARULHOS","CAIEIRAS","ITAQUERA","ITAQUAQUECETUBA","DIADEMA","LENÇÓIS PAULISTA","BAURU"]],
+    ["BH", ["LAFAIETE","CONGONHAS","MATOZINHOS","SANTA LUZIA","VESPASIANO","SETE LAGOAS","CONTAGEM","CONTAGEM II","OLHOS D'AGUA","PARÁ DE MINAS","BETIM","JUATUBA",
+      "ABAETÉ","BOM DESPACHO","POMPEU","UBAPORANGA","IPATINGA"]],
+    ["Espírito Santo", ["SERRA","CARIACICA","VILA VELHA"]],
+    ["Paraná", ["MARINGÁ","LONDRINA"]],
+    ["Bahia", ["SIMÕES FILHO","FEIRA DE SANTANA"]]
+  ];
+  function regiaoDaUsina(u){
+    var n = String(u || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().trim();
+    for (var i = 0; i < REGIOES_USINAS.length; i++){
+      if (REGIOES_USINAS[i][1].some(function(x){ return x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase() === n; })) return REGIOES_USINAS[i][0];
+    }
+    return "Outras";
+  }
+  var PROG_REGIAO = (function(){ try { return localStorage.getItem("progRegiao") || ""; } catch (e) { return ""; } })();
+
   // Base de rotas/pedágio por usina, extraída da aba "fabricas" do arquivo
   // "Piso mínimo.xlsx" que você enviou: cada usina pode receber de mais de
   // uma fábrica, e cada combinação fábrica→usina tem seu próprio status de
@@ -2683,8 +2706,15 @@
       '<div class="filter-field"><span>Período</span>' +
       '<div class="daterange"><button class="daterange-btn" id="drBtn">📅 <span id="drLabel"></span> <span style="opacity:.6;">▾</span></button>' +
       '<div class="daterange-panel" id="drPanel"></div></div></div>' +
+      '<div class="filter-field"><span>Região</span><select id="progRegiao" style="min-width:170px;">' +
+        '<option value="">Todas as regiões</option>' + REGIOES_USINAS.map(function(r){ return '<option value="' + esc(r[0]) + '"' + (PROG_REGIAO === r[0] ? ' selected' : '') + '>' + esc(r[0]) + '</option>'; }).join("") +
+        '<option value="Outras"' + (PROG_REGIAO === "Outras" ? ' selected' : '') + '>Outras</option></select></div>' +
       '<div class="filter-count" id="dayInfo"></div></div></div>' +
       '<div id="progBlocks"></div>';
+    el("progRegiao").addEventListener("change", function(){
+      PROG_REGIAO = this.value; try { localStorage.setItem("progRegiao", PROG_REGIAO); } catch (e) { }
+      paintBlocks();
+    });
 
     var anterior = progPicker && progPicker.state ? { de: progPicker.state.rangeStart, ate: progPicker.state.rangeEnd } : null;
     progPicker = makeRangePicker({btn:"drBtn", panel:"drPanel", label:"drLabel"}, function(){
@@ -2764,6 +2794,7 @@
         entries = MASTER_USINAS.map(function(u){ return byKey[u] || {usina:u, carretas:"", fabrica:"", pedido:"", obs:""}; });
         data.entries.forEach(function(e){ if (MASTER_USINAS.indexOf(e.usina) === -1) entries.push(e); });
       }
+      if (PROG_REGIAO) entries = entries.filter(function(e){ return regiaoDaUsina(e.usina) === PROG_REGIAO; });
 
       var refText = data.ref || fmtBR(addDays(day,-1)) + " (" + weekdayLong(addDays(day,-1)) + ")";
       var dc = {programadas:0, ok:0, conferir:0, adiado:0, pendentes:0};
