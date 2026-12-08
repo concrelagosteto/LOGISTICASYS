@@ -4,7 +4,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://xargvcvyqzcevbgcjbnx.supabase.co wss://xargvcvyqzcevbgcjbnx.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script>if(window.top!==window.self){document.documentElement.style.display='none';}</script>
 <meta name="robots" content="noindex,nofollow">
-<meta name="app-versao" content="2026-12-08-3">
+<meta name="app-versao" content="2026-12-08-4">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
@@ -7103,8 +7103,9 @@
     var porFornPed = {};
     prog.forEach(function(l){ var k = fornDe(l.c.fabrica) || "(sem fábrica)"; var o = porFornPed[k] = porFornPed[k] || { p: 0, r: 0 }; o.p++; if (ok(l)) o.r++; });
     var ent = consultaLinhas().filter(function(l){ return l.emis && l.emis >= isoI && l.emis <= isoF; });
-    var t = { peso: 0, valor: 0, pesoV: 0, frete: 0, pesoF: 0, pesoBase: 0, pesoAcima: 0, gastoAcima: 0 }, porForn = {};
+    var t = { peso: 0, valor: 0, pesoV: 0, frete: 0, pesoF: 0, pesoBase: 0, pesoAcima: 0, gastoAcima: 0, pesoT: 0 }, porForn = {}, porTransp = {};
     ent.forEach(function(l){
+      if (l.peso){ var tr = dirTranspNome(l.transp); porTransp[tr] = (porTransp[tr] || 0) + l.peso; t.pesoT += l.peso; }
       var forn = String(l.fabKey || "").split("|")[0] || "(sem fornecedor)", o = porForn[forn] = porForn[forn] || { peso: 0, frete: 0, pesoF: 0, baseX: 0, pesoB: 0 };
       if (l.valor != null && l.peso){ t.valor += l.valor; t.pesoV += l.peso; }
       if (l.frete != null && l.peso){ t.frete += l.frete; t.pesoF += l.peso; o.frete += l.frete; o.pesoF += l.peso; }
@@ -7120,7 +7121,13 @@
       var o = porForn[forn] = porForn[forn] || { peso: 0, frete: 0, pesoF: 0, baseX: 0, pesoB: 0 };
       o.peso += q; t.peso += q;
     });
-    return { ym: ym, prog: prog.length, real: real.length, adia: adia.length, pend: prog.length - real.length - adia.length, porFornPed: porFornPed, t: t, porForn: porForn, nEnt: ent.length };
+    return { ym: ym, prog: prog.length, real: real.length, adia: adia.length, pend: prog.length - real.length - adia.length, porFornPed: porFornPed, t: t, porForn: porForn, porTransp: porTransp, nEnt: ent.length };
+  }
+  // nome curto do transportador (sem LTDA, EIRELI, ME…), para juntar as variações do mesmo nome
+  function dirTranspNome(n){
+    var x = String(n || "").toUpperCase().replace(/[.,]/g, " ").replace(/\s+-\s+/g, " ")
+      .replace(/\b(LTDA|EIRELI|EPP|ME|S\/?A|SA|CIA|E\s+CIA)\b/g, " ").replace(/\s+/g, " ").trim();
+    return x || "(sem transportador)";
   }
   // pp = a diferença já é em pontos percentuais (para números que já são %)
   function dirDelta(a, b, bomSubir, pp){
@@ -7222,17 +7229,23 @@
       '</div>');
 
     // 4. Mapa de transporte
-    var freCols = forns.filter(function(f){ return (A.porForn[f] || {}).pesoF || (B.porForn[f] || {}).pesoF; }).slice(0, 8).map(function(f){
-      var a = A.porForn[f], b = B.porForn[f];
-      return { n: f, a: a && a.pesoF ? a.frete / a.pesoF : null, b: b && b.pesoF ? b.frete / b.pesoF : null, ref: a && a.pesoB ? a.baseX / a.pesoB : null }; });
-    var b4 = bloco(4, "Mapa de transporte", "Custos de frete e preço do cimento, sempre comparados",
+    var trs = Object.keys(A.porTransp).concat(Object.keys(B.porTransp)).filter(function(x, i, arr){ return arr.indexOf(x) === i; })
+      .sort(function(x, y){ return ((A.porTransp[y] || 0) - (A.porTransp[x] || 0)) || ((B.porTransp[y] || 0) - (B.porTransp[x] || 0)); });
+    var corTr = {}; trs.forEach(function(x, i){ corTr[x] = DIR_CORES[i % DIR_CORES.length]; });
+    var trF = trs.filter(function(x){ return A.porTransp[x]; }).map(function(x){ return { n: x, v: A.porTransp[x], cor: corTr[x] }; });
+    var trPct = function(D, x){ return D.t.pesoT ? (D.porTransp[x] || 0) * 100 / D.t.pesoT : null; };
+    var trCols = trs.slice(0, 8).map(function(x){ return { n: x, a: trPct(A, x), b: trPct(B, x) }; });
+    var b4 = bloco(4, "Mapa de transporte", "% da tonelada carregada por transportador (fretes das Notas Puzl) e custos de frete, sempre comparados",
       '<div class="dir-minis">' +
         mini("Gasto com frete", brl(A.t.frete), dirDelta(A.t.frete, B.t.frete, false)) +
         mini("Frete médio", fmA == null ? "—" : brl(fmA) + "/t", dirDelta(fmA, fmB, false)) +
         mini("Preço médio do cimento", pcA == null ? "—" : brl(pcA) + "/t", dirDelta(pcA, pcB, false)) +
         mini("Frete acima da base", acA == null ? "—" : fx(acA, 0) + "% da tonelagem", dirDelta(acA, acB, false, true)) +
       '</div>' +
-      '<div class="dir-cel"><h3>Frete médio por tonelada, por fornecedor</h3>' + dirColunas(freCols, function(x){ return x == null ? "" : "R$ " + fx(x, 0); }, nA, nB, "frete base") + '</div>' +
+      '<div class="dir-lin">' +
+        '<div class="dir-cel"><h3>% da tonelada por transportador em ' + esc(nA) + '</h3>' + (trF.length ? dirPizza(trF, fx(A.t.pesoT, 0), "toneladas", function(x){ return fx(x, 0) + " t"; }) : '<p class="faint">Sem fretes importados no período.</p>') + '</div>' +
+        '<div class="dir-cel dir-cel-l"><h3>% da tonelada por transportador: ' + esc(nA) + ' × ' + esc(nB) + '</h3>' + dirColunas(trCols, function(x){ return x == null ? "" : fx(x, 0) + "%"; }, nA, nB) + '</div>' +
+      '</div>' +
       (A.t.gastoAcima > 0 ? '<p class="dir-obs">Em ' + esc(nA) + ', o frete acima da base custou <b>' + brl(A.t.gastoAcima) + '</b> a mais que o combinado.</p>' : ''));
 
     // 5. Comparativo e análise
