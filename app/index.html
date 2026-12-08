@@ -4,7 +4,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://xargvcvyqzcevbgcjbnx.supabase.co wss://xargvcvyqzcevbgcjbnx.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script>if(window.top!==window.self){document.documentElement.style.display='none';}</script>
 <meta name="robots" content="noindex,nofollow">
-<meta name="app-versao" content="2026-12-08-2">
+<meta name="app-versao" content="2026-12-08-3">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
@@ -2800,7 +2800,7 @@
       var dc = {programadas:0, ok:0, conferir:0, adiado:0, pendentes:0};
       var rows = entries.map(function(e){
         var key = entryKey(e);
-        if (temValor(e.carretas) || stAdia(e.status)){
+        if (e.status !== "sem_necessidade" && (temValor(e.carretas) || stAdia(e.status))){
           agg.programadas++; dc.programadas++;
           if (e.status === "ok"){ agg.ok++; dc.ok++; }
           else if (e.status === "conferir"){ agg.conferir++; dc.conferir++; }
@@ -5334,8 +5334,8 @@
             else if (alguma) status = "parcial";
           }
           if (conf && status !== "descarregada" && !(partes && confDesc && status === "parcial")){ if (conf.tipo === "nao_realizada") status = "nao_realizada"; else if (conf.tipo === "adiada") status = "adiado"; else { status = "conferida"; descarga = conf.descarga || descarga; } }
-          // marcada como "Sem necessidade" na Programação e sem nenhuma nota/entrada: não é "sem nota", é sem necessidade
-          if ((e.status === "sem_necessidade" || cst === "sem_necessidade") && (status === "sem_nota" || status === "cancelada")) status = "sem_necessidade";
+          // "Sem necessidade" não é carga programada: nunca conta como programada, emitida ou descarregada
+          if ((e.status === "sem_necessidade" || cst === "sem_necessidade") && status !== "adiado") status = "sem_necessidade";
           var atraso = "";
           if ((status === "descarregada" || status === "conferida") && descarga){ var d = diasEntre(iso, descarga); atraso = d === 0 ? "no dia" : (d > 0 ? "+" + d + " dia(s)" : Math.abs(d) + " dia(s) antes"); }
           else if ((status === "sem_nota" || status === "emitida" || status === "parcial") && iso < hoje){ var a2 = diasEntre(iso, hoje); atraso = "atrasada " + a2 + " dia(s)"; }
