@@ -4,7 +4,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://xargvcvyqzcevbgcjbnx.supabase.co wss://xargvcvyqzcevbgcjbnx.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script>if(window.top!==window.self){document.documentElement.style.display='none';}</script>
 <meta name="robots" content="noindex,nofollow">
-<meta name="app-versao" content="2026-12-07-1">
+<meta name="app-versao" content="2026-12-08-1">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
@@ -7296,14 +7296,15 @@
     if (!dashPicker) return;
     dashPicker.updateLabel();
     var linhas = pedProgLinhas(dashPicker.state);
-    var ativas = linhas.filter(function(l){ return !stAdia(l.status); });
-    var adiadas = linhas.length - ativas.length;
+    var semNecL = linhas.filter(function(l){ return l.status === "sem_necessidade"; }).length;
+    var ativas = linhas.filter(function(l){ return !stAdia(l.status) && l.status !== "sem_necessidade"; });
+    var adiadas = linhas.length - ativas.length - semNecL;
     var entregues = ativas.filter(function(l){ return l.status === "descarregada" || l.status === "conferida"; });
     var emitidas = ativas.filter(function(l){ return l.status === "emitida"; });
     var pendentes = ativas.filter(function(l){ return l.status === "sem_nota" || l.status === "cancelada"; });
     var atrasadas = ativas.filter(function(l){ return l.status !== "descarregada" && l.status !== "conferida" && l.atrasada; });
     var P = ativas.length;
-    el("dashInfo").textContent = P + " carga(s) programada(s) no período" + (adiadas ? " · " + adiadas + " adiada(s) fora da conta" : "");
+    el("dashInfo").textContent = P + " carga(s) programada(s) no período" + (adiadas ? " · " + adiadas + " adiada(s) fora da conta" : "") + (semNecL ? " · " + semNecL + " sem necessidade fora da conta" : "");
 
     // ----- KPIs
     var kpi = function(titulo, valor, sub, cor, extra){
@@ -7348,7 +7349,14 @@
       '<b style="color:var(--warning)">' + nE + ' (' + pE + '%)</b> têm nota emitida e aguardam descarga e <b style="color:var(--danger)">' + nP + ' (' + pP + '%)</b> ainda não têm nota.' +
       (topF ? ' O fornecedor com mais cargas em aberto é <b>' + esc(topF) + '</b> (' + abertas(topF) + ').' : ' Nenhuma carga em aberto no período.');
 
+    // toda carga do total entra em uma fatia (a soma fecha 100%): parciais e não realizadas aparecem quando existem
+    var nParc = ativas.filter(function(l){ return l.status === "parcial"; }).length;
+    var nNR = ativas.filter(function(l){ return l.status === "nao_realizada"; }).length;
+    var nOut = P - nD - nE - nP - nParc - nNR;
     var fatias = [["Descarregadas", nD, "var(--success)", 1, "ok"], ["Emitidas", nE, "var(--warning)", 1, "emi"], ["Pendentes", nP, "var(--danger)", .85, "pend"]];
+    if (nParc) fatias.push(["Descarga parcial", nParc, "var(--info)", 1, "parc"]);
+    if (nNR) fatias.push(["Não realizadas", nNR, "var(--text-faint)", 1, "nr"]);
+    if (nOut > 0) fatias.push(["Outras", nOut, "var(--border-strong, #888)", 1, "out"]);
     var usadas = fatias.filter(function(f){ return f[1]; }).length, acc = 0, aneis = "";
     fatias.forEach(function(f){
       if (!f[1]) return;
@@ -7360,7 +7368,7 @@
       '<div class="dpie"><div class="dpie-svg"><svg viewBox="0 0 42 42" role="img" aria-label="Situação das cargas"><circle r="15.915" cx="21" cy="21" fill="none" stroke-width="7" style="stroke:var(--surface-2);"></circle><g transform="rotate(-90 21 21)">' + aneis + '</g></svg>' +
       '<div class="dpie-c"><b>' + pD + '%</b><span>descarregadas</span></div></div>' +
       '<div class="dpie-leg">' + fatias.map(function(f){
-        return '<div class="dpie-i" data-tip="' + esc(f[0] + ": " + f[1] + " de " + P) + '"><i class="dseg ' + f[4] + '"></i><div class="dpie-t"><span>' + f[0] + '</span><small>' + f[1] + ' carga(s)</small></div><b>' + dashPct(f[1], P) + '%</b></div>';
+        return '<div class="dpie-i" data-tip="' + esc(f[0] + ": " + f[1] + " de " + P) + '"><i class="dseg ' + f[4] + '" style="background:' + f[2] + ';"></i><div class="dpie-t"><span>' + f[0] + '</span><small>' + f[1] + ' carga(s)</small></div><b>' + dashPct(f[1], P) + '%</b></div>';
       }).join("") + '<div class="dpie-tot">Total programado: <b>' + P + '</b> cargas</div></div></div></div>';
 
     var maxAb = 0; fk.forEach(function(k){ maxAb = Math.max(maxAb, abertas(k)); });
