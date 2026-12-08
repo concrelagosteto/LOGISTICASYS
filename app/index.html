@@ -4,7 +4,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://xargvcvyqzcevbgcjbnx.supabase.co wss://xargvcvyqzcevbgcjbnx.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script>if(window.top!==window.self){document.documentElement.style.display='none';}</script>
 <meta name="robots" content="noindex,nofollow">
-<meta name="app-versao" content="2026-12-08-1">
+<meta name="app-versao" content="2026-12-08-2">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
@@ -7304,7 +7304,7 @@
     var pendentes = ativas.filter(function(l){ return l.status === "sem_nota" || l.status === "cancelada"; });
     var atrasadas = ativas.filter(function(l){ return l.status !== "descarregada" && l.status !== "conferida" && l.atrasada; });
     var P = ativas.length;
-    el("dashInfo").textContent = P + " carga(s) programada(s) no período" + (adiadas ? " · " + adiadas + " adiada(s) fora da conta" : "") + (semNecL ? " · " + semNecL + " sem necessidade fora da conta" : "");
+    el("dashInfo").textContent = P + " carga(s) programada(s) no período" + (adiadas ? " · " + adiadas + " adiada(s) fora da conta" : "");
 
     // ----- KPIs
     var kpi = function(titulo, valor, sub, cor, extra){
