@@ -4,7 +4,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://xargvcvyqzcevbgcjbnx.supabase.co wss://xargvcvyqzcevbgcjbnx.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script>if(window.top!==window.self){document.documentElement.style.display='none';}</script>
 <meta name="robots" content="noindex,nofollow">
-<meta name="app-versao" content="2026-12-08-4">
+<meta name="app-versao" content="2026-12-08-5">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
@@ -5456,7 +5456,8 @@
       var nfTxt = (l.nfs.length || (l.ents && l.ents.length)) ? [l.nfs.map(function(nf){ var pm = pedPorMao(nf); return (pm ? '<span title="' + (pm === "conf" ? "Ligada pela conferência manual (✋)" : "Ligada à mão (Ligar outra nota)") + '">' + (pm === "conf" ? "✋" : "🔗") + '</span>' : '') + '<button type="button" class="nf-rastro-link xl-ignore" data-rastronum="' + esc(nf.numero) + '" title="Ver a ligação desta nota">' + esc(nf.numero) + '</button><span style="display:none">' + esc(nf.numero) + '</span>'; }).join(", "), (l.ents && l.ents.length ? l.ents.map(function(en){ var nf0 = entradaNFStatus(en).nf; return nf0 ? '<button type="button" class="nf-rastro-link xl-ignore" data-rastronum="' + esc(nf0.numero) + '" title="Ver a ligação desta nota">' + esc(nf0.numero) + '</button><span style="display:none">' + esc(nf0.numero) + '</span>' : '<span title="Documento da entrada na PUZL (a nota ainda não está no Efit)">' + esc(en.documento) + ' <span class="faint" style="font-size:10.5px;">(PUZL)</span></span>'; }).join(", ") : "")].filter(Boolean).join(", ") : (l.conf && l.conf.nf ? '<span title="NF informada na conferência manual">✋ ' + esc(l.conf.nf) + '</span>' : '<span class="faint">—</span>');
       if (l.canc.length) nfTxt += ' <span class="badge danger" title="Nota cancelada no Efit">🚫 '+l.canc.map(function(nf){ return esc(nf.numero); }).join(", ")+'</span>';
       if (l.incertas && l.incertas.length) nfTxt = (l.nfs.length || l.ents.length || l.conf ? nfTxt + " " : "") + l.incertas.map(function(nf){ return '<button type="button" class="nf-rastro-link xl-ignore" data-rastronum="' + esc(nf.numero) + '" title="Nota do pedido desta carga, mas a placa é diferente da programada: confira">⚠️ ' + esc(nf.numero) + '</button><span style="display:none">' + esc(nf.numero) + '</span>'; }).join(", ");
-      var emis = l.nfs.length ? esc(brDate(l.nfs.map(function(nf){ return nf.emissao; }).sort()[0])) : '<span class="faint">—</span>';
+      var emis0 = l.nfs.length ? l.nfs.map(function(nf){ return nf.emissao; }).filter(Boolean).sort()[0] : "";
+      var emis = emis0 ? esc(brDate(emis0)) + (emis0 > l.iso ? ' <span class="badge warning" title="Nota emitida ' + diasEntre(l.iso, emis0) + ' dia(s) depois do dia programado (' + esc(brDate(l.iso)) + '): confira se é desta carga">📅 data diferente</span>' : '') : '<span class="faint">—</span>';
       var fixa = PED_CONF.fixas[pedConfChave(l)] || PED_CONF.aberto === i;
       return '<tr data-xlid="pc' + i + '"' + (fixa ? ' data-xlfixa="1"' : '') + (stAdia(l.status) ? ' class="prog-row-adiado"' : '') + '>' +
         '<td style="white-space:nowrap;">'+esc(brDate(l.iso))+'</td>' +
@@ -5575,6 +5576,12 @@
       if (s.entry){
         var c = cargaDaNota(nf, s.entry), ok = s.situacao === "confere", porConf = s.matchedBy === "conf";
         r = { k: porConf ? "conf" : (ok ? "ok" : "incerta"), ic: porConf ? "✋" : (ok ? "✅" : "⚠️"), txt: porConf ? "Ligada por conferência" : (ok ? "Ligada" : "Ligada, sem certeza"), tone: ok ? "success" : "warning", nf: nf, iso: s.iso, e: s.entry, onde: progCargaRotulo(s.iso, s.entry, c) };
+        // nota emitida depois do dia programado: ligada, mas com alerta de data diferente
+        if (ok && !porConf && nf.emissao && s.iso && nf.emissao > s.iso){
+          var dd = diasEntre(s.iso, nf.emissao);
+          r.k = "datadif"; r.ic = "📅"; r.txt = "Ligada (data diferente)"; r.tone = "warning";
+          r.onde += " · emitida em " + brDate(nf.emissao) + ", " + dd + " dia(s) depois do programado";
+        };
       } else {
         var pk0 = normalizePedidoNum(pedidoEfetivo(nf)), at0 = atribNotas();
         r = { k: "semprog", ic: "⚠️", txt: "Nota sem programação", tone: "warning", nf: nf, onde:
