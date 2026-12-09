@@ -4,7 +4,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://xargvcvyqzcevbgcjbnx.supabase.co wss://xargvcvyqzcevbgcjbnx.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script>if(window.top!==window.self){document.documentElement.style.display='none';}</script>
 <meta name="robots" content="noindex,nofollow">
-<meta name="app-versao" content="2026-12-09-5">
+<meta name="app-versao" content="2026-12-09-6">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
@@ -177,6 +177,8 @@
   .rota-pop .rp-mais{padding:6px 12px; font-size:11.5px; color:var(--text-faint);}
   input.vpo-rota-in.auto-fab{border-color:var(--success);}
   .vpo-prog{font-size:11px; color:var(--text-muted); margin-top:3px; white-space:normal;}
+  .vpo-rota-linha{display:flex; align-items:center; gap:4px;} .vpo-rota-linha .vpo-rota-in{flex:1 1 auto; min-width:0;}
+  .vpo-prog-ic{flex:0 0 auto; cursor:help; font-size:13px; opacity:.75; line-height:1;} .vpo-prog-ic:hover{opacity:1;} .vpo-prog-ic.falta{filter:drop-shadow(0 0 2px var(--warning));}
   .vpo-tbar{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:0 0 12px; padding:10px 14px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);} .vpo-tbar .grow{flex:1;}
   .vpo-novo{display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:-4px 0 14px; padding:10px 14px; background:var(--surface-2); border:1px solid var(--accent); border-radius:var(--radius);}
   .vpo-novo input{padding:7px 9px; border:1px solid var(--border); border-radius:8px; background:var(--surface); color:var(--text); font:inherit; font-size:13px;}
@@ -7709,8 +7711,10 @@
 
   function vpoUsinaSelect(iso, key, field, value, dica, extra){
     var ro = ME && ME.papel === "leitura";
-    return '<td class="vpo-rota-td" style="padding:4px 6px;"><input class="vpo-rota-in rota-ac' + (dica && dica.auto && dica.key === value ? " auto-fab" : "") + '" autocomplete="off" placeholder="Digite a usina…" value="' + esc(vpoRotaRotulo(value)) + '" data-iso="' + iso + '" data-key="' + esc(key) + '" data-field="' + field + '" data-atual="' + esc(value || "") + '"' + (ro ? " readonly" : "") + '>' +
-      (dica ? '<div class="vpo-prog" title="Da Programação de Cimento deste dia">📋 ' + esc(dica.txt) + (dica.key ? "" : ' <span class="faint">— escolha o local</span>') + '</div>' : "") + (extra || "") + '</td>';
+    // a sugestão da Programação fica num ícone ao lado da caixa: passar o mouse mostra o texto
+    var ic = dica ? '<span class="vpo-prog-ic' + (dica.key ? "" : " falta") + '" title="' + esc("Da Programação de Cimento deste dia:\n" + dica.txt + (dica.key ? "" : "\n— escolha o local")) + '">📋</span>' : "";
+    return '<td class="vpo-rota-td" style="padding:4px 6px;"><div class="vpo-rota-linha"><input class="vpo-rota-in rota-ac' + (dica && dica.auto && dica.key === value ? " auto-fab" : "") + '" autocomplete="off" placeholder="Digite a usina…" value="' + esc(vpoRotaRotulo(value)) + '" data-iso="' + iso + '" data-key="' + esc(key) + '" data-field="' + field + '" data-atual="' + esc(value || "") + '"' + (ro ? " readonly" : "") + '>' + ic + '</div>' +
+      (extra || "") + '</td>';
   }
   // Programação do dia: placa → cargas (usina + fábrica), para sugerir Usina 1 / Usina 2
   function vpoProgDoDia(iso){
