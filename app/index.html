@@ -4,7 +4,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://xargvcvyqzcevbgcjbnx.supabase.co wss://xargvcvyqzcevbgcjbnx.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script>if(window.top!==window.self){document.documentElement.style.display='none';}</script>
 <meta name="robots" content="noindex,nofollow">
-<meta name="app-versao" content="2026-12-09-10">
+<meta name="app-versao" content="2026-12-09-11">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
@@ -177,7 +177,7 @@
   .rota-pop .rp-mais{padding:6px 12px; font-size:11.5px; color:var(--text-faint);}
   input.vpo-rota-in.auto-fab{border-color:var(--success);}
   .vpo-prog{font-size:11px; color:var(--text-muted); margin-top:3px; white-space:normal;}
-  .imp-vpo{margin:18px 0;} .vimp-filtros{display:flex; gap:6px; margin:0 0 10px;} .vimp-filtros .on{outline:2px solid var(--accent);} .imp-vpo-abas{padding:0 0 12px; border:none;} .vimp .vimp-arq{margin:10px 0 14px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;} .vimp-msg{margin:8px 0 12px; font-weight:600;}
+  .imp-vpo{margin:0 0 18px;} .imp-sec{margin:22px 0 10px; padding-bottom:6px; border-bottom:1px solid var(--border-strong); font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:var(--text-muted);} .vimp-filtros{display:flex; gap:6px; margin:0 0 10px;} .vimp-filtros .on{outline:2px solid var(--accent);} .imp-vpo-abas{padding:0 0 12px; border:none;} .vimp .vimp-arq{margin:10px 0 14px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;} .vimp-msg{margin:8px 0 12px; font-weight:600;}
   .vimp-aviso{border:1px solid var(--warning); background:color-mix(in srgb, var(--warning) 12%, var(--surface)); border-radius:10px; padding:12px 14px; margin-bottom:14px; line-height:1.45;}
   .vimp-feita{margin:10px 0 4px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;} .vimp-datas{display:flex; flex-wrap:wrap; gap:10px 22px; margin:10px 0 8px;} .vimp-data{display:flex; align-items:center; gap:8px;} .vimp-data.errado input{border-color:var(--danger);} .vimp-data.errado .faint{color:var(--danger);}
   .vimp-conf{display:inline-flex; align-items:center; gap:6px; font-weight:700;} .vimp-resumo{margin:6px 0 10px; font-size:13px;}
@@ -4457,27 +4457,26 @@
       '<details><summary>Como as telas se ligam</summary><p>Área central de importação de dados externos. <b>Entradas</b> é calculada automaticamente a partir dos <b>Notas Puzl</b>, com a ligação já cruzada contra Programação e contra Efit — usada em Controle de Pedidos e na Programação de Cimento. <b>Efit</b> é a exportação das notas emitidas — é ela quem forma o Controle de Pedidos, ligada à Programação de Cimento por usina/placa/pedido; <b>Notas Puzl</b> traz o mesmo universo de notas com o material mais limpo (inclusive pozolana), usado tanto pra confirmar o material de uma nota do Efit quanto pra formar as Entradas. Pra ver e filtrar tudo o que já foi importado, veja os módulos <b>Efit</b> e <b>Notas Puzl</b>, no grupo Base de Dados do menu.</p></details></div>' +
       '<div id="materiaisNovosCard"></div>' +
       '<div id="baseDadosStats"></div>' +
+      '<h3 class="imp-sec">📂 Base de dados</h3>' +
       '<div class="imp-grid">' +
         impCard({id:'nfes', tom:'info', icone:'🧾', titulo:'Efit', sub:'Notas emitidas', res:'importNFesResult', txt:'importNFesText', btn:'importNFesBtn', ph:'400000/1\t2026-09-22\tCimento Tupi\tCP V-ARI RS GRANEL\t\t\t\tPedido nro 390078 ... VEICULO PLACAS: HGJ4049 - TCM1F78',
           lead:'Entram só as notas de cimento (pelo Catálogo). Canceladas e transferências entram apenas como registro.',
           como:'<ul><li>Aceita o arquivo do Efit como ele vem (com cabeçalho): número, emissão, status, nome, material e descrição complementar.</li><li>O número perde a série (430652/0 vira 430652) para casar com o documento da PUZL.</li><li>Pedido, placa e usina saem da descrição complementar, por fornecedor.</li><li>Nota cancelada aparece em vermelho; transferência da própria Concrelagos aparece em azul. Nenhuma das duas entra nas conferências.</li><li>A nota fica como descarregada quando existe uma entrada da PUZL com o mesmo número de documento.</li></ul>'}) +
-        impCard({id:'puzl', tom:'neutral', icone:'📋', titulo:'Notas Puzl', sub:'Resumo de entradas', res:'importPuzlResult', txt:'importPuzlText', btn:'importPuzlBtn', ph:'04 | ROS | RIO DAS OSTRAS\t07.015.016/0004-60\t04 | ROS | RIO DAS OSTRAS\t...\tPOZOLANA\t3561\t1\t...',
-          lead:'Forma as Entradas e confirma o material da nota pelo número do documento.',
-          como:'<p>Exportação da PUZL (“Resumo de Entradas”). Só entra a linha cuja <b>Categoria é AGLOMERANTE</b> (as demais, ou sem categoria, são descartadas) e cujo Item bate com o Catálogo de Cimentos (inclusive pozolana). Valores, preço e frete são ignorados de propósito. Linhas de total e rodapé são descartadas.</p>'}) +
         impCard({id:'inbound', tom:'success', icone:'🚚', titulo:'Efit completo', sub:'CNPJ e motorista', res:'importInboundResult', txt:'importInboundText', btn:'importInboundBtn', ph:'Cole aqui a planilha inteira do reportCompleteInbound (com cabeçalho)',
           lead:'Complementa notas já importadas com usina, motorista e placa.',
           como:'<p>Export mais completo do Efit, sem material: não cria nota nova, só enriquece uma nota já importada, casada pelo número (a chave de acesso é a trava). A usina vem do CNPJ do destinatário; motorista e placa só preenchem o que estiver vazio. Cole a planilha inteira, com cabeçalho.</p>'}) +
+        impCard({id:'puzl', tom:'neutral', icone:'📋', titulo:'Notas Puzl', sub:'Resumo de entradas', res:'importPuzlResult', txt:'importPuzlText', btn:'importPuzlBtn', ph:'04 | ROS | RIO DAS OSTRAS\t07.015.016/0004-60\t04 | ROS | RIO DAS OSTRAS\t...\tPOZOLANA\t3561\t1\t...',
+          lead:'Forma as Entradas e confirma o material da nota pelo número do documento.',
+          como:'<p>Exportação da PUZL (“Resumo de Entradas”). Só entra a linha cuja <b>Categoria é AGLOMERANTE</b> (as demais, ou sem categoria, são descartadas) e cujo Item bate com o Catálogo de Cimentos (inclusive pozolana). Valores, preço e frete são ignorados de propósito. Linhas de total e rodapé são descartadas.</p>'}) +
         impCard({id:'fretes', tom:'info', icone:'🚛', titulo:'Resumo de entradas (Fretes)', sub:'Nota, valor e frete', res:'importFretesResult', txt:'importFretesText', btn:'importFretesBtn', ph:'Cole aqui a planilha inteira do Resumo de entradas com frete (com cabeçalho)',
           lead:'Alimenta a Consulta: valor da nota, transportador e frete de cada entrada, para comparar com o frete base.',
           como:'<p>Exportação da PUZL “Resumo de entradas” com as colunas de frete (TRANSPORTADORA, DATA FRETE, Nº FRETE, TOTAL FRETE…). Só entram as linhas de <b>Categoria AGLOMERANTE</b>. A mesma nota importada de novo é atualizada (não duplica); um arquivo sem frete não apaga o frete que já estava ligado.</p>'}) +
-        impCard({id:'programacao', tom:'warning', icone:'🗓️', titulo:'Programação de Cimento', sub:'Planilha antiga, por dia', res:'importProgramacaoResult', txt:'importProgramacaoText', btn:'importProgramacaoBtn', ph:'PROGRAMAÇÃO PARA O DIA 24/09/2026 ( QUINTA-FEIRA )\nUsina\tPLACA\tFÁBRICA\tPEDIDO\nGARDÊNIA\tHGJ4049\tCP 3 CSN SCZ\t9042814',
-          lead:'Traz a programação da planilha antiga: usina, placa, fábrica e pedido, por dia.',
-          como:'<p>Uma linha “PROGRAMAÇÃO PARA O DIA DD/MM/AAAA (...)” seguida das linhas Usina / Placa / Fábrica / Pedido; pode ter vários dias de uma vez. Usina marcada com *** fica em branco. Usinas da Base de Usinas são casadas sozinhas; as outras entram como linha extra.</p>'}) +
         impCard({id:'usinas', tom:'accent', icone:'🏭', titulo:'Base de Usinas', sub:'Cadastro de filiais', res:'importUsinasResult', txt:'importUsinasText', btn:'importUsinasBtn', ph:'USINA\tSIGLA\tCNPJ\tREGIONAL\tWHATSAPP USINA\tWHATSAPP REGIONAL\tE-MAIL USINA\tE-MAIL REGIONAL',
           lead:'Atualiza a tabela de Usinas e encarregados: usina nova entra, usina já cadastrada é atualizada.',
           como:'<p>Mesma ordem de colunas da planilha-modelo de cadastro de filiais: Usina, Sigla, CNPJ, Regional, WhatsApp usina, WhatsApp regional, E-mail usina, E-mail regional (e, se tiver, Código, Filial e Formato PUZL). A usina é reconhecida pelo nome.</p>'}) +
       '</div>' +
-      '<div class="card imp-vpo"><div class="card-head"><div><h2>🧾 VPO</h2><p>Arquivos do VPO: a programação que o coordenador da Pacheco faz fora do sistema, a relação de placas das transportadoras e os VPOs emitidos.</p></div></div>' +
+      '<h3 class="imp-sec">🧾 VPO</h3>' +
+      '<div class="card imp-vpo"><div class="card-head"><div><p>Importações do VPO: a programação que o coordenador da Pacheco faz fora do sistema, a relação de placas das transportadoras, os VPOs emitidos e o relatório da Repom.</p></div></div>' +
         '<div class="pedidos-tabs imp-vpo-abas" id="impVpoAbas"><button data-impv="prog">🗓️ Programação da Pacheco</button><button data-impv="placas">🚛 Relação de placas</button><button data-impv="emit">🎟️ VPOs emitidos</button><button data-impv="repom">📄 Relatório Repom</button></div>' +
         '<div id="impVpoCorpo"></div></div>' +
       '<div id="historicoCard" style="margin-bottom:16px;"></div>';
@@ -4565,10 +4564,6 @@
       if (typeof progPicker !== "undefined" && progPicker) paintBlocks();
       paintHistorico();
     }
-    wireFileDropzone("programacaoFileLabel", "programacaoFileInput", function(tsv, nome){
-      el("programacaoFileLabel").textContent = nome;
-      runImportProgramacao(tsv, nome);
-    }, function(msg){ el("importProgramacaoResult").textContent = "⚠️ " + msg; });
 
     el("importInboundBtn").addEventListener("click", function(){
       runImportInbound(el("importInboundText").value, el("importInboundText").dataset.arquivo || "colado manualmente");
@@ -4578,9 +4573,6 @@
     });
     el("importNFesBtn").addEventListener("click", function(){
       runImportNFes(el("importNFesText").value, el("importNFesText").dataset.arquivo || "colado manualmente");
-    });
-    el("importProgramacaoBtn").addEventListener("click", function(){
-      runImportProgramacao(el("importProgramacaoText").value, "colado manualmente");
     });
     function runImportUsinas(txt, arquivo){
       var r = importUsinasFromText(txt);
