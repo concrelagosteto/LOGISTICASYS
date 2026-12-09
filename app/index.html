@@ -4,7 +4,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://xargvcvyqzcevbgcjbnx.supabase.co wss://xargvcvyqzcevbgcjbnx.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script>if(window.top!==window.self){document.documentElement.style.display='none';}</script>
 <meta name="robots" content="noindex,nofollow">
-<meta name="app-versao" content="2026-12-09-16">
+<meta name="app-versao" content="2026-12-09-17">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
@@ -7910,7 +7910,7 @@
     if (!VIMP.arq){ p.innerHTML = ""; return; }
     var h = impVpoCab("prog", esc(VIMP.arq) + (VIMP.aba ? ' · aba lida: <b>' + esc(VIMP.aba) + '</b>' + (VIMP.abas > 1 ? ' (as outras ' + (VIMP.abas - 1) + ' aba(s) foram ignoradas)' : '') : ''));
     if (VIMP.msg) h += '<div class="vimp-msg">' + VIMP.msg + '</div>';
-    if (VIMP.dias.length){
+    if (VIMP.dias.length && !VIMP.feito){
       var nomeDia = function(iso){ return iso ? weekdayLong(fromISO(iso)) : ""; };
       var comDia = VIMP.dias.map(function(d, i){ return { d: d, i: i }; }).filter(function(x){ return !x.d.semCab; });
       var semDia = VIMP.dias.map(function(d, i){ return { d: d, i: i }; }).filter(function(x){ return x.d.semCab; });
@@ -7983,8 +7983,10 @@
       });
     });
     VIMP.msg = "✅ " + n + " destino(s) importado(s) para o VPO em " + Object.keys(dias).length + " dia(s): " + Object.keys(dias).sort().map(function(i){ return fmtBR(fromISO(i)); }).join(", ") + "." + (emit ? " " + emit + " já emitido(s) ficaram como estavam." : "") + (nObs ? " " + nObs + " célula(s) foram como estão para a Observação (📝 ⚠️ ✖): escolha as usinas na aba da transportadora." : "");
-    VIMP.ok = false;
+    VIMP.ok = false; VIMP.feito = true;   // some a conferência; fica só o resultado
+    VIMP.msg += "<br><span class=\"faint\">Para importar outra planilha, escolha o arquivo no card acima.</span>";
     if (typeof scheduleSync === "function") scheduleSync();
+    try { logImport(VIMP.arq, "VPO · Programação Pacheco", n, n + nObs); if (el("historicoCard")) paintHistorico(); } catch (e) { }
     vimpPintar();
   }
 
