@@ -4,7 +4,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://xargvcvyqzcevbgcjbnx.supabase.co wss://xargvcvyqzcevbgcjbnx.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script>if(window.top!==window.self){document.documentElement.style.display='none';}</script>
 <meta name="robots" content="noindex,nofollow">
-<meta name="app-versao" content="2026-12-09-1">
+<meta name="app-versao" content="2026-12-09-2">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
@@ -7138,7 +7138,9 @@
   }
   // nome curto do transportador (sem LTDA, EIRELI, ME…), para juntar as variações do mesmo nome
   function dirTranspNome(n){
-    var x = String(n || "").toUpperCase().replace(/[.,]/g, " ").replace(/\s+-\s+/g, " ")
+    var x = String(n || "").toUpperCase().replace(/\((AC|AL|AM|AP|BA|CE|DF|ES|GO|MA|MG|MS|MT|PA|PB|PE|PI|PR|RJ|RN|RO|RR|RS|SC|SE|SP|TO)\)/g, " ")   // filiais do mesmo transportador: (MG), (ES)…
+      .replace(/[-\s](AC|AL|AM|AP|BA|CE|DF|ES|GO|MA|MG|MS|MT|PA|PB|PE|PI|PR|RJ|RN|RO|RR|RS|SC|SE|SP|TO)\s*$/, " ")
+      .replace(/[.,]/g, " ").replace(/\s+-\s+/g, " ").replace(/\s+-\s*$/, " ")
       .replace(/\b(LTDA|EIRELI|EPP|ME|S\/?A|SA|CIA|E\s+CIA)\b/g, " ").replace(/\s+/g, " ").trim();
     return x || "(sem transportador)";
   }
