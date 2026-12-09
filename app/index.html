@@ -4,7 +4,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://xargvcvyqzcevbgcjbnx.supabase.co wss://xargvcvyqzcevbgcjbnx.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script>if(window.top!==window.self){document.documentElement.style.display='none';}</script>
 <meta name="robots" content="noindex,nofollow">
-<meta name="app-versao" content="2026-12-09-2">
+<meta name="app-versao" content="2026-12-09-3">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
@@ -274,6 +274,10 @@
   .vpo-tbl th{padding:7px 8px !important; font-size:11px;} .vpo-tbl td{padding-left:4px !important; padding-right:4px !important;}
   .vpo-tbl .vpo-ro[data-vf=motorista]{min-width:150px; max-width:190px; text-overflow:ellipsis;} .vpo-tbl .vpo-ro[data-vf=carreta]{min-width:118px;}
   .vpo-tbl .vpo-ro[data-vf=fabrica]{min-width:90px;} #vpoBlocks .vpo-tbl td.vpo-rota-td{width:190px; min-width:190px; max-width:190px;} .vpo-tbl .vpo-prog{max-width:190px;} .vpo-tbl .vpo-cel{padding:4px 8px;} .vpo-tbl .vpo-rota-in{padding:4px 8px;}
+  .vpo-tbl.tab-ajustavel td, #vpoBlocks .vpo-tbl.tab-ajustavel td.vpo-rota-td{width:auto; min-width:0; max-width:none;}
+  .vpo-tbl.tab-ajustavel .vpo-cel, .vpo-tbl.tab-ajustavel .vpo-rota-in, .vpo-tbl.tab-ajustavel .vpo-ro[data-vf]{min-width:0; max-width:none; width:100%; box-sizing:border-box;}
+  .vpo-tbl.tab-ajustavel .vpo-prog{max-width:100%;} .vpo-tbl.tab-ajustavel .status-select{width:100%; min-width:0;}
+  .vpo-tbl.tab-ajustavel th{font-size:11px;}
   .vpo-tbl td > div{line-height:1.25;} .vpo-tbl td > div + div{margin-top:1px !important;} .vpo-tbl .badge{padding:1px 7px; font-size:10.5px;} .vpo-tbl .status-select{height:28px;}
   #vpoBlocks .prog-block-head{padding-top:6px; padding-bottom:6px;}
   .aviso-versao{position:fixed; left:50%; bottom:18px; transform:translateX(-50%); z-index:9999; display:flex; gap:10px; align-items:center; padding:10px 14px; background:var(--surface); color:var(--text); border:1px solid var(--accent); border-radius:10px; box-shadow:0 8px 30px rgba(0,0,0,.35); font-size:13.5px;}
@@ -6248,7 +6252,8 @@
   // Duplo clique na borda (ou "Ajustar à tela") volta ao padrão que cabe na tela.
   function colunasAjustaveis(table, chave, padrao){
     if (!table) return;
-    var ths = Array.prototype.slice.call(table.querySelectorAll("thead th")); if (!ths.length) return;
+    var ths = Array.prototype.slice.call(table.querySelectorAll("thead th")).filter(function(th){ return getComputedStyle(th).display !== "none"; }); if (!ths.length) return;
+    table.querySelectorAll(".col-arraste").forEach(function(x){ x.remove(); });
     var salvo = null; try { salvo = JSON.parse(localStorage.getItem(chave) || "null"); } catch (e) { salvo = null; }
     if (!Array.isArray(salvo) || salvo.length !== ths.length) salvo = null;
     var cg = table.querySelector("colgroup"); if (cg) cg.remove();
@@ -7938,9 +7943,19 @@
 
     el("vpoBlocks").querySelectorAll(".prog-block[data-iso]").forEach(function(block){
       xlEnhance(block, "vpo-" + (T ? T.id.slice(0, 8) : "") + "-" + block.dataset.iso);
+      var tb = block.querySelector("table.vpo-tbl"); if (tb) vpoColunas(tb);
     });
     if (mudou && typeof scheduleSync === "function") scheduleSync();
     if (typeof agendaFit === "function") agendaFit();
+  }
+  // Colunas do VPO: tamanho padrão que cabe na tela + arrastar a borda do cabeçalho para ajustar (fica guardado neste computador)
+  // pesos: Placa, Motorista, Carreta(s), Susp., Fábrica, Usina 1..4, Pedágio, Status VPO, Observação
+  var VPO_LARG = [7, 14, 11, 4, 7.5, 15, 13, 13, 13, 8, 9.5, 11];
+  function vpoColunas(tb){
+    var u3 = !tb.classList.contains("sem-u3"), u4 = !tb.classList.contains("sem-u4");
+    var pesos = VPO_LARG.filter(function(w, i){ return !(i === 7 && !u3) && !(i === 8 && !u4); });
+    var tot = pesos.reduce(function(a, b){ return a + b; }, 0);
+    colunasAjustaveis(tb, "vpo_colunas_" + pesos.length, pesos.map(function(w){ return Math.round(w * 1000 / tot) / 10; }));
   }
   var VPO_NOVO = null;
   // eventos da tabela do VPO (uma vez só; a tabela é redesenhada a cada mudança)
