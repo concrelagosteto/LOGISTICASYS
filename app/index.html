@@ -4,7 +4,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://xargvcvyqzcevbgcjbnx.supabase.co wss://xargvcvyqzcevbgcjbnx.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script>if(window.top!==window.self){document.documentElement.style.display='none';}</script>
 <meta name="robots" content="noindex,nofollow">
-<meta name="app-versao" content="2026-12-09-12">
+<meta name="app-versao" content="2026-12-09-13">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
@@ -5134,7 +5134,7 @@
     xlEnhance(el3, "nfes", [10]);
   }
 
-  var historicoOpen = true;
+  var historicoOpen = false;
   function paintHistorico(){
     var rows = importHistorico.map(function(h){
       var registrosTxt = h.total > h.registros ? h.registros+' <span class="faint" style="font-size:11px;">(de '+h.total+')</span>' : String(h.registros);
