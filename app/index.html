@@ -4,7 +4,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://xargvcvyqzcevbgcjbnx.supabase.co wss://xargvcvyqzcevbgcjbnx.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script>if(window.top!==window.self){document.documentElement.style.display='none';}</script>
 <meta name="robots" content="noindex,nofollow">
-<meta name="app-versao" content="2026-12-09-3">
+<meta name="app-versao" content="2026-12-09-4">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
@@ -7956,6 +7956,8 @@
     var pesos = VPO_LARG.filter(function(w, i){ return !(i === 7 && !u3) && !(i === 8 && !u4); });
     var tot = pesos.reduce(function(a, b){ return a + b; }, 0);
     colunasAjustaveis(tb, "vpo_colunas_" + pesos.length, pesos.map(function(w){ return Math.round(w * 1000 / tot) / 10; }));
+    // em tela estreita não espreme: abaixo disso a tabela rola para o lado
+    tb.style.minWidth = (1180 + (u3 ? 160 : 0) + (u4 ? 160 : 0)) + "px";
   }
   var VPO_NOVO = null;
   // eventos da tabela do VPO (uma vez só; a tabela é redesenhada a cada mudança)
