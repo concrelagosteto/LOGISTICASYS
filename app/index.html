@@ -4,7 +4,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://xargvcvyqzcevbgcjbnx.supabase.co wss://xargvcvyqzcevbgcjbnx.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script>if(window.top!==window.self){document.documentElement.style.display='none';}</script>
 <meta name="robots" content="noindex,nofollow">
-<meta name="app-versao" content="2026-12-09-14">
+<meta name="app-versao" content="2026-12-09-15">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
@@ -179,7 +179,7 @@
   .vpo-prog{font-size:11px; color:var(--text-muted); margin-top:3px; white-space:normal;}
   .imp-vpo{margin:0 0 18px;} .vimp-painel{margin:0 0 18px; padding:16px 18px;} .vimp-cab{display:flex; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:wrap;} .vimp-cab .import-card-icon{width:30px; height:30px; font-size:15px;} .vimp-cab .grow{flex:1;} .imp-sec{margin:22px 0 10px; padding-bottom:6px; border-bottom:1px solid var(--border-strong); font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:var(--text-muted);} .vimp-filtros{display:flex; gap:6px; margin:0 0 10px;} .vimp-filtros .on{outline:2px solid var(--accent);} .imp-vpo-abas{padding:0 0 12px; border:none;} .vimp .vimp-arq{margin:10px 0 14px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;} .vimp-msg{margin:8px 0 12px; font-weight:600;}
   .vimp-aviso{border:1px solid var(--warning); background:color-mix(in srgb, var(--warning) 12%, var(--surface)); border-radius:10px; padding:12px 14px; margin-bottom:14px; line-height:1.45;}
-  .vimp-passo{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:2px 0 8px;} .vimp-n{display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; border-radius:50%; background:var(--warning); color:#111; font-size:11px; font-weight:700;} .vimp-dica{margin:0 0 2px 28px; font-size:12px;} .vimp-semdia{margin:0 0 8px 28px; font-size:12px;} .vimp-semdia summary{cursor:pointer; color:var(--text-muted);} .vimp-datas{display:flex; flex-wrap:wrap; gap:8px 22px; margin:0 0 10px 28px;} .vimp-semdia .vimp-datas{margin:8px 0 2px;} .vimp-conf{margin-left:28px;} .vimp-data{display:flex; align-items:center; gap:8px;} .vimp-data.errado input{border-color:var(--danger);} .vimp-data.errado .faint{color:var(--danger);}
+  .vimp-passo{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:2px 0 8px;} .vimp-n{display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; border-radius:50%; background:var(--warning); color:#111; font-size:11px; font-weight:700;} .vimp-dica{margin:-4px 0 10px 28px; font-size:12px;} .vimp-semdia{margin:0 0 8px 28px; font-size:12px;} .vimp-semdia summary{cursor:pointer; color:var(--text-muted);} .vimp-datas{display:flex; flex-wrap:wrap; gap:8px 22px; margin:0 0 10px 28px;} .vimp-semdia .vimp-datas{margin:8px 0 2px;} .vimp-conf{margin-left:28px;} .vimp-data{display:flex; align-items:center; gap:8px;} .vimp-data.errado input{border-color:var(--danger);} .vimp-data.errado .faint{color:var(--danger);}
   .vimp-conf{display:inline-flex; align-items:center; gap:6px; font-weight:700;} .vimp-resumo{margin:6px 0 10px; font-size:13px;}
   .vimp-tab td{vertical-align:top; font-size:12.5px;} .vimp-tab th{font-size:11px;} .vimp-x{color:var(--danger);} .vimp-e{color:var(--warning);} .vimp-sem td{opacity:.6;} .vimp-acoes{margin-top:14px;}
   .vpo-rota-linha{display:flex; align-items:center; gap:4px;} .vpo-rota-linha .vpo-rota-in{flex:1 1 auto; min-width:0;}
@@ -7897,7 +7897,8 @@
           linhas.push({ n: hi + i + 2, placa: placa, mot: mot, fab: fab, fabDica: fabDica, v: v, valida: placaRe.test(frtNorm(placa)),
             dias: dias.map(function(d){ var txt = String(l[d.col] || "").trim(); return { txt: txt, dest: vimpCelula(txt, fabDica) }; }) });
         });
-        VIMP = { arq: file.name, aba: aba, abas: wb.SheetNames.length, feita: "", dias: dias, linhas: linhas, ok: false, msg: "" };
+        VIMP = { arq: file.name, aba: aba, abas: wb.SheetNames.length, feita: toISO(new Date()), dias: dias, linhas: linhas, ok: false, msg: "" };
+        vimpRecalcular();
       } catch (e){ VIMP = { arq: file.name, aba: "", feita: "", dias: [], linhas: [], ok: false, msg: "❌ " + esc(e.message || String(e)) }; }
       vimpPintar();
     };
@@ -7917,8 +7918,9 @@
         return '<label class="vimp-data' + (errado ? ' errado' : '') + '"><b>' + esc(d.semCab ? d.rot : d.rot.toUpperCase()) + '</b><input type="date" data-vimpdata="' + x.i + '" value="' + esc(d.data) + '"><span class="faint">' +
           (d.data ? esc(nomeDia(d.data)) : '') + (errado ? ' — não é ' + esc(d.rot.toLowerCase()) + '!' : '') + '</span></label>';
       };
-      h += '<div class="vimp-aviso"><div class="vimp-passo"><span class="vimp-n">1</span><b>Em que dia a planilha foi feita?</b> <input type="date" id="vimpFeita" value="' + esc(VIMP.feita || "") + '">' +
-          (VIMP.feita ? ' <span class="faint">' + esc(nomeDia(VIMP.feita)) + '</span>' : '') + '</div>';
+      h += '<div class="vimp-aviso"><div class="vimp-passo"><span class="vimp-n">1</span><b>Em que dia você está emitindo os VPOs?</b> <input type="date" id="vimpFeita" value="' + esc(VIMP.feita || "") + '">' +
+          (VIMP.feita ? ' <span class="faint">' + esc(nomeDia(VIMP.feita)) + (VIMP.feita === toISO(new Date()) ? ' (hoje)' : '') + '</span>' : '') + '</div>' +
+        '<div class="faint vimp-dica">Normalmente é hoje. A planilha só tem o dia da semana (QUINTA, SÁBADO…): cada um vira o próximo depois desta data.</div>';
       if (VIMP.feita){
         h += '<div class="vimp-passo"><span class="vimp-n">2</span><b>Confira as datas de cada dia:</b></div><div class="vimp-datas">' + comDia.map(campo).join("") + '</div>';
         if (semDia.length){
@@ -7926,7 +7928,7 @@
           h += '<details class="vimp-semdia"' + (temData ? ' open' : '') + '><summary>' + semDia.map(function(x){ return esc(x.d.rot); }).join(", ") + ': sem dia no cabeçalho, ' + (temData ? 'só entra a que tiver data' : 'não entram') + ' (clique para dar uma data)</summary><div class="vimp-datas">' + semDia.map(campo).join("") + '</div></details>';
         }
         h += '<label class="vimp-conf"><input type="checkbox" id="vimpOk"' + (VIMP.ok ? " checked" : "") + '> <b>As datas estão certas</b></label>';
-      } else h += '<div class="faint vimp-dica">A planilha só tem o dia da semana (SÁBADO, SEGUNDA…). Com o dia em que ela foi feita, o sistema calcula as datas.</div>';
+      }
       h += '</div>';
       // prévia
       var resumo = { ok: 0, esc: 0, erro: 0, semPlaca: 0, emit: 0, obs: 0 };
