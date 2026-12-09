@@ -4,7 +4,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://xargvcvyqzcevbgcjbnx.supabase.co wss://xargvcvyqzcevbgcjbnx.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script>if(window.top!==window.self){document.documentElement.style.display='none';}</script>
 <meta name="robots" content="noindex,nofollow">
-<meta name="app-versao" content="2026-12-08-5">
+<meta name="app-versao" content="2026-12-09-1">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
@@ -358,6 +358,12 @@
   .adm-kbar input[type=search], .adm-kbar select{background:var(--surface-2); color:var(--text); border:1px solid var(--border-strong); border-radius:6px; padding:8px 11px; font-size:13px; font-family:inherit; min-width:0;}
   .adm-kbar input[type=search]{flex:1 1 260px; max-width:420px;} .adm-kbar select{flex:0 1 220px;}
   .adm-kcount{font-size:12px; white-space:nowrap;} .adm-kextra{margin-left:auto;}
+  .adm-novo{display:flex; flex-direction:column; gap:10px; border:1px dashed var(--border); border-radius:10px; margin:0 18px 12px; padding:12px 14px !important;}
+  .adm-novo-g{display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:10px 14px; align-items:start;}
+  .adm-novo-g input, .adm-novo-g select{flex:0 0 auto !important; height:auto; min-height:0;}
+  .adm-novo-g label{display:flex; flex-direction:column; gap:4px; font-size:12.5px; color:var(--text-muted);}
+  .adm-novo-g .adm-novo-l{grid-column:1 / -1;}
+  .adm-novo-g select[multiple]{min-height:120px;}
   .adm-kwrap{max-height:520px !important; overflow:auto;}
   .adm-ktbl{table-layout:fixed; width:100%; min-width:1080px;}
   .adm-ktbl td{overflow-wrap:anywhere;}
@@ -8749,7 +8755,7 @@
   function admRender(){
     var v = el("view-adm"), h = "";
     var bd = ADM.msg && ADM.where !== "ch" ? '<div class="adm-msg ' + (ADM.ruim ? "bad" : "ok") + '" role="status">' + esc(ADM.msg) + '</div>' : "";
-    h += '<div class="card" style="margin-bottom:16px;"><div class="card-head"><div><h2>🔐 Usuários e senhas</h2><p>O administrador cadastra o e-mail de login, muda papel, redefine senha ou desativa contas. Cada usuário pode trocar a própria senha ou recuperá-la por e-mail.</p></div></div>';
+    h += '<div class="card" style="margin-bottom:16px;"><div class="card-head"><div><h2>🔐 Usuários e senhas</h2><p>O administrador cadastra o e-mail de login, muda papel, redefine senha ou desativa contas. Cada usuário pode trocar a própria senha ou recuperá-la por e-mail.</p></div><button type="button" class="btn-ghost" id="admNovoUsrBtn" style="width:auto;">＋ Novo usuário</button></div>';
     h += bd;
     if (ADM.carregando) h += '<div class="adm-pad faint">Carregando…</div>';
     else {
@@ -8767,6 +8773,16 @@
       h += admDet("usr", "Usuários (" + ADM.usuarios.length + ")", hU);
     }
     h += '</div>';
+    if (ADM.novoUsr){
+      var NU = ADM.novoUsr;
+      h += '<div class="card" id="admNovoCard" style="margin-bottom:16px;"><div class="card-head"><div><h2>＋ Novo usuário</h2><p>A pessoa entra no sistema com este e-mail e a senha abaixo. Copie a senha antes de criar e entregue por um canal seguro; depois ela pode trocar a própria senha.</p></div></div>' +
+        '<div class="adm-pad adm-form">' +
+        '<label>E-mail<input type="email" id="admNuEmail" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="nome@empresa.com" value="' + esc(NU.email || "") + '"></label>' +
+        '<label>Nome<input type="text" id="admNuNome" autocomplete="off" placeholder="Nome da pessoa" value="' + esc(NU.nome || "") + '"></label>' +
+        '<label>Papel<select id="admNuPapel">' + [["operador", "Operador (usa e altera)"], ["leitura", "Leitura (só vê)"], ["admin", "Administrador"]].map(function(o){ return '<option value="' + o[0] + '"' + (o[0] === (NU.papel || "operador") ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select></label>' +
+        '<label>Senha inicial<div class="adm-pw"><input type="text" id="admNuSenha" autocomplete="off" spellcheck="false" value="' + esc(NU.senha || "") + '"><button type="button" class="btn-ghost" id="admNuGerar">Gerar outra</button><button type="button" class="btn-ghost" id="admNuCopiar">Copiar</button></div></label>' +
+        '<div style="display:flex;gap:8px;"><button class="btn-primary" id="admNuCriar" style="width:auto;padding:10px 18px;">Criar usuário</button><button class="btn-ghost" id="admNuCancelar">Cancelar</button></div></div></div>';
+    }
     var alvoE = ADM.alvoEmail && ADM.usuarios.find(function(u){ return u.user_id === ADM.alvoEmail; });
     if (alvoE){
       h += '<div class="card" id="admEmailCard" style="margin-bottom:16px;"><div class="card-head"><div><h2>E-mail de login de ' + esc(alvoE.nome || alvoE.usuario) + '</h2><p>A pessoa passa a entrar com este e-mail (a senha não muda). É também para onde vai o código do “Esqueci minha senha”. Confira bem: um e-mail errado deixa a pessoa sem conseguir recuperar a senha.</p></div><button class="btn-ghost" data-act="cancelar">Cancelar</button></div>' +
@@ -8834,6 +8850,22 @@
     var b = ev.target.closest && ev.target.closest("button"); if (!b) return;
     var tr = b.closest("tr"), uid = tr && tr.dataset.uid;
     ADM.where = "";
+    if (b.id === "admNovoUsrBtn"){ ADM.novoUsr = { senha: admSenhaAleatoria(), papel: "operador" }; ADM.alvo = ADM.alvoEmail = ADM.alvoAbas = null; ADM.msg = ""; admRender(); var cn = el("admNovoCard"); if (cn) cn.scrollIntoView({ block: "nearest" }); var ie0 = el("admNuEmail"); if (ie0) ie0.focus(); return; }
+    if (b.id === "admNuCancelar"){ ADM.novoUsr = null; admRender(); return; }
+    if (b.id === "admNuGerar"){ el("admNuSenha").value = admSenhaAleatoria(); return; }
+    if (b.id === "admNuCopiar"){ admCopiar(el("admNuSenha").value, b); return; }
+    if (b.id === "admNuCriar"){
+      var nu = { email: el("admNuEmail").value.trim().toLowerCase(), nome: el("admNuNome").value.trim(), papel: el("admNuPapel").value, senha: el("admNuSenha").value };
+      ADM.novoUsr = nu;
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(nu.email)){ ADM.msg = "Digite um e-mail válido."; ADM.ruim = true; admRender(); return; }
+      if (nu.nome.length < 2){ ADM.msg = "Digite o nome da pessoa."; ADM.ruim = true; admRender(); return; }
+      b.disabled = true; b.textContent = "Criando…";
+      var rn = await sb.rpc("admin_criar_usuario", { p_email: nu.email, p_nome: nu.nome, p_papel: nu.papel, p_senha: nu.senha });
+      if (rn.error){ ADM.msg = dbErr(rn.error); ADM.ruim = true; admRender(); return; }
+      ADM.novoUsr = null; ADM.ruim = false;
+      ADM.msg = "Usuário criado: " + nu.nome + " (" + nu.email + "). Entregue a senha que você copiou; no primeiro acesso a pessoa pode trocá-la. Para escolher as abas que ela vê, use 🗂️ Abas na linha dela.";
+      await paintAdm(); return;
+    }
     if (b.dataset.act === "email"){ ADM.alvoEmail = uid; ADM.alvo = null; ADM.msg = ""; admRender(); var ce = el("admEmailCard"); if (ce) ce.scrollIntoView({ block: "nearest" }); var ie = el("admEmail"); if (ie) ie.focus(); }
     else if (b.id === "admEmailSalvar"){
       var em = el("admEmail").value.trim().toLowerCase();
@@ -9056,7 +9088,8 @@
     var semChave = C.usinas.filter(function(u){ return !u.chave; }).length;
     var hEnc = "", hUs = "";
     hEnc += '<div class="adm-pad faint" style="padding-top:0">O cadastro dos encarregados e das usinas de cada um fica em <b>Base de Dados › Usinas e encarregados</b>. Aqui você adiciona ou altera o e-mail de login e gera, copia e desativa as senhas.</div>';
-    hEnc += admKBarra("enc", "Buscar encarregado, usina ou final da senha…", '<button class="btn-ghost" data-cact="lote-enc"' + (semChaveEnc ? "" : " disabled") + '>Gerar senhas dos ' + semChaveEnc + ' encarregado(s) sem senha</button>');
+    if (ADM.novoK === "enc") hEnc += admNovoEncHtml(C);
+    hEnc += admKBarra("enc", "Buscar encarregado, usina ou final da senha…", '<button class="btn-ghost" data-cact="novo-enc">＋ Novo encarregado</button><button class="btn-ghost" data-cact="lote-enc"' + (semChaveEnc ? "" : " disabled") + '>Gerar senhas dos ' + semChaveEnc + ' encarregado(s) sem senha</button>');
     if (!C.encarregados.length) hEnc += '<div class="adm-pad faint">Nenhum encarregado cadastrado ainda (cadastre em Base de Dados › Usinas e encarregados).</div>';
     else hEnc += admKTabela("enc", [["Encarregado", 15], ["E-mail de login", 21], ["Usinas", 20], ["Senha", 11], ["Último uso", 12], ["Ações", 21]], C.encarregados.map(function(e){
       var us = (e.usinas || []).map(function(id){ var u = C.usinas.find(function(x){ return x.usina_id === id; }); return u ? u.usina : "?"; });
@@ -9065,7 +9098,8 @@
         gerar: e.ativo ? "enc-chave" : "", sure: ADM.sureKey === "e:" + e.id, off: !e.ativo ? "off" : "" });
     }));
 
-    hUs += admKBarra("us", "Buscar usina, encarregado ou final da senha…", '<button class="btn-ghost" data-cact="lote"' + (semChave ? "" : " disabled") + '>Gerar senhas das ' + semChave + ' usina(s) sem senha</button>');
+    if (ADM.novoK === "us") hUs += admNovoUsHtml(C);
+    hUs += admKBarra("us", "Buscar usina, encarregado ou final da senha…", '<button class="btn-ghost" data-cact="nova-usina">＋ Nova usina</button><button class="btn-ghost" data-cact="lote"' + (semChave ? "" : " disabled") + '>Gerar senhas das ' + semChave + ' usina(s) sem senha</button>');
     hUs += admKTabela("us", [["Usina", 14], ["Sigla", 7], ["E-mail de login", 21], ["Encarregado", 13], ["Senha", 11], ["Último uso", 12], ["Ações", 22]], C.usinas.map(function(u){
       return admKLinha("us", { email: u.email, attr: 'data-usid="' + esc(u.usina_id) + '"', nome: u.usina + " " + (u.sigla || "") + " " + (u.email || ""), rel: u.encarregado || "", chave: u.chave,
         cels: [esc(u.usina), esc(u.sigla || ""), admLoginEmail(u.email, "u:" + u.usina_id), u.encarregado ? esc(u.encarregado) : '<span class="faint">sem encarregado</span>'],
@@ -9074,6 +9108,25 @@
     h += admDet("enc", "Encarregados (" + C.encarregados.length + ")", hEnc) + admDet("us", "Usinas (" + C.usinas.length + ")", hUs);
     h += '</div>';
     return h;
+  }
+  function admNovoEncHtml(C){
+    var us = C.usinas.slice().sort(function(a, b){ return (a.encarregado ? 1 : 0) - (b.encarregado ? 1 : 0) || a.usina.localeCompare(b.usina); });
+    return '<div class="adm-pad adm-novo"><b>＋ Novo encarregado</b><div class="adm-novo-g">' +
+      '<label>Nome<input type="text" id="admNeNome" autocomplete="off" placeholder="Nome do encarregado"></label>' +
+      '<label>E-mail de login<input type="email" id="admNeEmail" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="encarregado@empresa.com"></label>' +
+      '<label class="adm-novo-l">Usinas dele <span class="faint">(Ctrl+clique para marcar várias; pode deixar para depois)</span><select id="admNeUsinas" multiple size="6">' +
+        us.map(function(u){ return '<option value="' + esc(u.usina_id) + '">' + esc(u.usina) + (u.encarregado ? " — hoje com " + esc(u.encarregado) : "") + '</option>'; }).join("") + '</select></label>' +
+      '</div><div class="adm-acoes"><button type="button" class="btn-primary btn-inline" data-cact="novo-salvar">Criar encarregado</button><button type="button" class="btn-ghost" data-cact="novo-cancelar">Cancelar</button></div>' +
+      '<div class="faint" style="font-size:12px;">Depois de criar, gere a senha na linha dele.</div></div>';
+  }
+  function admNovoUsHtml(C){
+    return '<div class="adm-pad adm-novo"><b>＋ Nova usina</b><div class="adm-novo-g">' +
+      '<label>Nome da usina<input type="text" id="admNuUsina" autocomplete="off" placeholder="Ex.: NOVA IGUAÇU"></label>' +
+      '<label>Sigla<input type="text" id="admNuSigla" autocomplete="off" maxlength="6" placeholder="Ex.: NIG" style="text-transform:uppercase"></label>' +
+      '<label>E-mail de login<input type="email" id="admNuUsEmail" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="usina@empresa.com"></label>' +
+      '<label>Encarregado<select id="admNuEnc"><option value="">— sem encarregado —</option>' + C.encarregados.filter(function(e){ return e.ativo; }).map(function(e){ return '<option value="' + esc(e.id) + '">' + esc(e.nome) + '</option>'; }).join("") + '</select></label>' +
+      '</div><div class="adm-acoes"><button type="button" class="btn-primary btn-inline" data-cact="novo-salvar">Criar usina</button><button type="button" class="btn-ghost" data-cact="novo-cancelar">Cancelar</button></div>' +
+      '<div class="faint" style="font-size:12px;">Os outros dados (CNPJ, WhatsApp, código…) ficam em Base de Dados › Usinas e encarregados. Depois de criar, gere a senha na linha dela.</div></div>';
   }
   async function admChavesRecarregar(){
     var r = await sb.rpc("admin_chaves_listar");
@@ -9101,6 +9154,38 @@
     var falha = function(e){ ADM.msg = dbErr(e); ADM.ruim = true; ADM.sureKey = null; admRender(); };
     if (a === "copiar"){ admCopiar(b.dataset.txt || "", b); return; }
     if (a === "fechar"){ ADM.revela = null; admRender(); return; }
+    if (a === "novo-enc" || a === "nova-usina"){
+      ADM.novoK = a === "novo-enc" ? "enc" : "us"; ADM.open[ADM.novoK] = true; ADM.msg = ""; admRender();
+      var f0 = el(ADM.novoK === "enc" ? "admNeNome" : "admNuUsina"); if (f0){ f0.scrollIntoView({ block: "nearest" }); f0.focus(); } return;
+    }
+    if (a === "novo-cancelar"){ ADM.novoK = null; admRender(); return; }
+    if (a === "novo-salvar"){
+      var rot0n = b.textContent; b.disabled = true; b.textContent = "Criando…";
+      var volta = function(msg){ b.disabled = false; b.textContent = rot0n; var box = b.closest(".adm-novo"), av = box && box.querySelector(".adm-novo-erro"); if (!av && box){ av = document.createElement("div"); av.className = "adm-novo-erro vpo-erro"; box.appendChild(av); } if (av) av.textContent = msg; };
+      if (ADM.novoK === "enc"){
+        var nmE = el("admNeNome").value.trim(), emE = el("admNeEmail").value.trim(), usE = Array.prototype.map.call(el("admNeUsinas").selectedOptions, function(o){ return o.value; });
+        if (nmE.length < 2) return volta("Digite o nome do encarregado.");
+        var r1 = await sb.rpc("admin_encarregado_salvar", { p_id: null, p_nome: nmE, p_ativo: true });
+        if (r1.error) return volta(dbErr(r1.error));
+        var idE = r1.data, avisos = [];
+        if (emE){ var r2 = await sb.rpc("admin_acesso_email", { p_tipo: "encarregado", p_alvo: idE, p_email: emE }); if (r2.error) avisos.push("o e-mail não foi salvo (" + dbErr(r2.error) + ")"); }
+        if (usE.length){ var r3 = await sb.rpc("admin_encarregado_usinas", { p_encarregado: idE, p_usinas: usE }); if (r3.error) avisos.push("as usinas não foram vinculadas (" + dbErr(r3.error) + ")"); }
+        ADM.novoK = null; ADM.ruim = !!avisos.length;
+        ADM.msg = "Encarregado " + nmE + " criado" + (usE.length ? " com " + usE.length + " usina(s)" : "") + "." + (avisos.length ? " Atenção: " + avisos.join("; ") + "." : " Agora gere a senha na linha dele.");
+      } else {
+        var nmU = el("admNuUsina").value.trim(), sgU = el("admNuSigla").value.trim(), emU = el("admNuUsEmail").value.trim(), enU = el("admNuEnc").value || null;
+        if (nmU.length < 2) return volta("Digite o nome da usina.");
+        var r4 = await sb.rpc("admin_usina_criar", { p_usina: nmU, p_sigla: sgU, p_email: emU, p_encarregado: enU });
+        if (r4.error) return volta(dbErr(r4.error));
+        var encNome = enU ? ((C.encarregados.find(function(x){ return x.id === enU; }) || {}).nome || "") : "";
+        if (!usinasCadastro.some(function(x){ return String(x.usina || "").trim().toUpperCase() === nmU.toUpperCase(); }))
+          usinasCadastro.push({ usina: nmU.toUpperCase(), sigla: sgU.toUpperCase(), cnpj: "", regional: encNome, whatsappUsina: "", whatsappRegional: "", emailUsina: emU.toLowerCase(), emailRegional: "", nomeCadastro: "", codigo: "", filial: "", puzl: "" });
+        if (typeof usinasRepintar === "function") try { usinasRepintar(); } catch (e) { }
+        ADM.novoK = null; ADM.ruim = false;
+        ADM.msg = "Usina " + nmU.toUpperCase() + " criada. Agora gere a senha na linha dela.";
+      }
+      await admChavesRecarregar(); admRender(); return;
+    }
     if (a === "em-editar"){ ADM.editEm = b.dataset.em; ADM.msg = ""; admRender(); var inp = document.querySelector(".adm-em-inp"); if (inp){ inp.focus(); inp.select(); } return; }
     if (a === "em-cancelar"){ ADM.editEm = null; admRender(); return; }
     if (a === "em-salvar"){
