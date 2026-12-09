@@ -4,7 +4,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://xargvcvyqzcevbgcjbnx.supabase.co wss://xargvcvyqzcevbgcjbnx.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script>if(window.top!==window.self){document.documentElement.style.display='none';}</script>
 <meta name="robots" content="noindex,nofollow">
-<meta name="app-versao" content="2026-12-09-4">
+<meta name="app-versao" content="2026-12-09-5">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
@@ -6226,6 +6226,8 @@
     acima: ["danger", "▲ Acima da base"], abaixo: ["info", "▼ Abaixo da base"], nabase: ["success", "= Na base"],
     sembase: ["neutral", "Sem frete base"], semfrete: ["warning", "Frete não vinculado"]
   };
+  // Uma carreta não passa de 60 t: lançamento acima disso (nota mãe / faturamento, ou quantidade em kg) fica fora das contas de tonelada, frete e preço
+  var CARRETA_MAX_T = 60;
   function consultaLinhas(){
     var nfMap = {}; cementNFes.forEach(function(n){ var k = nfKey(n); if (k && !nfMap[k]) nfMap[k] = n; });
     return FRETES.map(function(f){
@@ -6243,7 +6245,7 @@
         nf: String(f.documento || ""), placa: nf ? (nf.placa || "") : "", peso: peso, valor: valor, transp: String(f.transportadora || ""), emisFrete: toIsoDate(f.data_frete) || "",
         numFrete: String(f.num_frete || ""), frete: temFrete ? frete : null, preco: preco, freteU: freteU, custo: preco == null ? null : preco + (freteU || 0),
         base: base, dif: dif, sit: sit, difTotal: dif == null || peso == null ? null : dif * peso };
-    });
+    }).filter(function(l){ return !(l.peso > CARRETA_MAX_T); });
   }
 
   // Larguras iniciais (% da tela) das 19 colunas da Consulta geral: tudo cabe na tela; texto comprido vira "…" (passe o mouse para ver inteiro)
@@ -7134,7 +7136,7 @@
     (typeof puzlEntradas !== "undefined" ? puzlEntradas : []).forEach(function(pz){
       var d = toIsoDate(pz.dataEntrada) || ""; if (!d || d < isoI || d > isoF) return;
       if (pz.unCompra && !/^t/i.test(String(pz.unCompra).trim())) return;   // só o que vem em tonelada
-      var q = parseQtd(pz.quantidade); if (!q) return;
+      var q = parseQtd(pz.quantidade); if (!q || q > CARRETA_MAX_T) return;   // acima de 60 t não é carreta: desconsidera
       var fe = fabricaEntryForFornecedor(pz.fornecedor), forn = fe ? fe.fornecedor : (String(pz.fornecedor || "").trim() || "(sem fornecedor)");
       var o = porForn[forn] = porForn[forn] || { peso: 0, frete: 0, pesoF: 0, baseX: 0, pesoB: 0 };
       o.peso += q; t.peso += q;
