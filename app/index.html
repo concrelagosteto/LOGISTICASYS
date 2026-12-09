@@ -4,7 +4,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://xargvcvyqzcevbgcjbnx.supabase.co wss://xargvcvyqzcevbgcjbnx.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script>if(window.top!==window.self){document.documentElement.style.display='none';}</script>
 <meta name="robots" content="noindex,nofollow">
-<meta name="app-versao" content="2026-12-09-15">
+<meta name="app-versao" content="2026-12-09-16">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
@@ -7867,26 +7867,24 @@
         var wb = XLSX.read(new Uint8Array(rd.result), { type: "array" });
         var aba = wb.SheetNames[0], rows = XLSX.utils.sheet_to_json(wb.Sheets[aba], { header: 1, raw: false, defval: "" });
         // cabeçalho: a primeira das 3 primeiras linhas que tiver nome de dia da semana
-        var hi = -1, dias = [];
-        for (var r = 0; r < Math.min(3, rows.length) && hi < 0; r++){
-          rows[r].forEach(function(c, ci){ var d = vimpDiaCol(c); if (d) dias.push({ col: ci, nome: d[0], wd: d[1], rot: String(c).trim(), data: "" }); });
-          if (dias.length) hi = r;
-        }
-        if (!dias.length) throw new Error("Não achei os dias da semana (SÁBADO, SEGUNDA…) no cabeçalho da primeira aba \"" + aba + "\".");
+        var hi = -1;
+        for (var r = 0; r < Math.min(3, rows.length) && hi < 0; r++){ if (rows[r].some(function(c){ return vimpDiaCol(c); })) hi = r; }
+        if (hi < 0) throw new Error("Não achei os dias da semana (SÁBADO, SEGUNDA…) no cabeçalho da primeira aba \"" + aba + "\".");
         // coluna da placa: a que mais tem placa
         var placaRe = /^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$/, cont = {};
         rows.slice(hi + 1).forEach(function(l){ l.forEach(function(c, ci){ if (placaRe.test(frtNorm(c))) cont[ci] = (cont[ci] || 0) + 1; }); });
         var pc = Object.keys(cont).sort(function(a, b){ return cont[b] - cont[a]; })[0];
         if (pc == null) throw new Error("Não achei a coluna das placas.");
         pc = +pc;
-        // colunas com destinos mas sem dia no cabeçalho (ex.: I, J, K): a pessoa informa a data ou deixa vazio para ignorar
-        var usadas = {}; dias.forEach(function(d){ usadas[d.col] = 1; });
-        var largura = rows.reduce(function(m, l){ return Math.max(m, l.length); }, 0);
-        for (var cc = pc + 2; cc < largura; cc++){
-          if (usadas[cc]) continue;
-          var tem = rows.slice(hi + 1).some(function(l){ return !vimpVazio(l[cc]) && vimpUsina(String(l[cc]).split(/\s+[xX]\s+|\s*-\s*/)[0]); });
-          if (tem) dias.push({ col: cc, nome: "", wd: null, rot: "Coluna " + XLSX.utils.encode_col(cc), data: "", semCab: true });
-        }
+        // só E:F e G:H (cada par é um dia: as colunas vêm mescladas; o que estiver na da direita é o 2º destino). Depois da H nada entra.
+        var hdr = rows[hi] || [], dias = [], cl = XLSX.utils.encode_col;
+        [[pc + 2, pc + 3], [pc + 4, pc + 5]].forEach(function(g){
+          var d = vimpDiaCol(hdr[g[0]]) || vimpDiaCol(hdr[g[1]]);
+          if (d) dias.push({ col: g[0], cols: g, nome: d[0], wd: d[1], rot: String(vimpDiaCol(hdr[g[0]]) ? hdr[g[0]] : hdr[g[1]]).trim(), data: "" });
+          else if (rows.slice(hi + 1).some(function(l){ return !vimpVazio(l[g[0]]) || !vimpVazio(l[g[1]]); }))
+            dias.push({ col: g[0], cols: g, nome: "", wd: null, rot: "Colunas " + cl(g[0]) + "/" + cl(g[1]), data: "", semCab: true });
+        });
+        if (!dias.length) throw new Error("Não achei os dias da semana (SÁBADO, SEGUNDA…) nas colunas " + cl(pc + 2) + " a " + cl(pc + 5) + " da primeira aba \"" + aba + "\".");
         dias.sort(function(a, b){ return a.col - b.col; });
         var linhas = [];
         rows.slice(hi + 1).forEach(function(l, i){
@@ -7895,7 +7893,9 @@
           var fabDica = VIMP_FAB[vimpNk(fab)] || "";
           var v = placaRe.test(frtNorm(placa)) ? vimpVeiculo(placa) : null;
           linhas.push({ n: hi + i + 2, placa: placa, mot: mot, fab: fab, fabDica: fabDica, v: v, valida: placaRe.test(frtNorm(placa)),
-            dias: dias.map(function(d){ var txt = String(l[d.col] || "").trim(); return { txt: txt, dest: vimpCelula(txt, fabDica) }; }) });
+            dias: dias.map(function(d){
+              var ts = d.cols.map(function(c){ return String(l[c] == null ? "" : l[c]).trim(); }).filter(function(t){ return !vimpVazio(t); });
+              return { txt: ts.join(" · "), dest: [].concat.apply([], ts.map(function(t){ return vimpCelula(t, fabDica); })).slice(0, 4) }; }) });
         });
         VIMP = { arq: file.name, aba: aba, abas: wb.SheetNames.length, feita: toISO(new Date()), dias: dias, linhas: linhas, ok: false, msg: "" };
         vimpRecalcular();
@@ -7904,6 +7904,7 @@
     };
     rd.readAsArrayBuffer(file);
   }
+  function vimpFaltaData(){ return VIMP.dias.some(function(d){ return !d.data; }); }
   function vimpPintar(){
     var p = el("impVpoCorpo"); if (!p || IMPV.aba !== "prog") return;
     if (!VIMP.arq){ p.innerHTML = ""; return; }
@@ -7916,18 +7917,14 @@
       var campo = function(x){
         var d = x.d, errado = !d.semCab && d.data && fromISO(d.data).getDay() !== d.wd;
         return '<label class="vimp-data' + (errado ? ' errado' : '') + '"><b>' + esc(d.semCab ? d.rot : d.rot.toUpperCase()) + '</b><input type="date" data-vimpdata="' + x.i + '" value="' + esc(d.data) + '"><span class="faint">' +
-          (d.data ? esc(nomeDia(d.data)) : '') + (errado ? ' — não é ' + esc(d.rot.toLowerCase()) + '!' : '') + '</span></label>';
+          (d.data ? esc(nomeDia(d.data)) : (d.semCab ? '<span class="vimp-x">sem dia no cabeçalho: informe a data</span>' : '')) + (errado ? ' — não é ' + esc(d.rot.toLowerCase()) + '!' : '') + '</span></label>';
       };
       h += '<div class="vimp-aviso"><div class="vimp-passo"><span class="vimp-n">1</span><b>Em que dia você está emitindo os VPOs?</b> <input type="date" id="vimpFeita" value="' + esc(VIMP.feita || "") + '">' +
           (VIMP.feita ? ' <span class="faint">' + esc(nomeDia(VIMP.feita)) + (VIMP.feita === toISO(new Date()) ? ' (hoje)' : '') + '</span>' : '') + '</div>' +
         '<div class="faint vimp-dica">Normalmente é hoje. A planilha só tem o dia da semana (QUINTA, SÁBADO…): cada um vira o próximo depois desta data.</div>';
       if (VIMP.feita){
-        h += '<div class="vimp-passo"><span class="vimp-n">2</span><b>Confira as datas de cada dia:</b></div><div class="vimp-datas">' + comDia.map(campo).join("") + '</div>';
-        if (semDia.length){
-          var temData = semDia.some(function(x){ return x.d.data; });
-          h += '<details class="vimp-semdia"' + (temData ? ' open' : '') + '><summary>' + semDia.map(function(x){ return esc(x.d.rot); }).join(", ") + ': sem dia no cabeçalho, ' + (temData ? 'só entra a que tiver data' : 'não entram') + ' (clique para dar uma data)</summary><div class="vimp-datas">' + semDia.map(campo).join("") + '</div></details>';
-        }
-        h += '<label class="vimp-conf"><input type="checkbox" id="vimpOk"' + (VIMP.ok ? " checked" : "") + '> <b>As datas estão certas</b></label>';
+        h += '<div class="vimp-passo"><span class="vimp-n">2</span><b>Confira as datas de cada dia:</b></div><div class="vimp-datas">' + comDia.concat(semDia).sort(function(a, b){ return a.i - b.i; }).map(campo).join("") + '</div>';
+        h += '<label class="vimp-conf"><input type="checkbox" id="vimpOk"' + (VIMP.ok ? " checked" : "") + (vimpFaltaData() ? " disabled" : "") + '> <b>As datas estão certas</b></label>';
       }
       h += '</div>';
       // prévia
@@ -7953,8 +7950,8 @@
       h += '<div class="vimp-resumo">✅ ' + resumo.ok + ' destino(s) prontos · 📝 ' + resumo.obs + ' com mais de um destino (vão para a Observação) · ⚠️ ' + resumo.esc + ' para escolher o roteiro na aba · ✖ ' + resumo.erro + ' usina(s) não encontrada(s) · 🚫 ' + resumo.semPlaca + ' placa(s) fora do cadastro' + (resumo.emit ? ' · 🎟️ ' + resumo.emit + ' já emitido(s)' : '') + '</div>' +
         '<div class="table-wrap"><table class="vimp-tab"><thead><tr><th>Linha</th><th>Motorista (planilha)</th><th>Placa</th><th>No cadastro</th><th>Fábrica</th>' +
         VIMP.dias.map(function(d){ return '<th>' + esc(d.rot) + '<br><span class="faint">' + esc(d.data ? fmtBR(fromISO(d.data)) : (d.semCab ? "não importa" : "")) + '</span></th>'; }).join("") + '</tr></thead><tbody>' + corpo + '</tbody></table></div>' +
-        '<div class="vimp-acoes"><button class="btn-primary" id="vimpImportar"' + (VIMP.ok && VIMP.feita && modPodeEditar() ? '' : ' disabled') + '>Importar para o VPO</button>' +
-        (VIMP.ok && VIMP.feita ? '' : ' <span class="faint">' + (VIMP.feita ? 'Marque "As datas estão certas" para liberar.' : 'Informe a data em que a planilha foi feita.') + '</span>') + '</div>';
+        '<div class="vimp-acoes"><button class="btn-primary" id="vimpImportar"' + (VIMP.ok && VIMP.feita && !vimpFaltaData() && modPodeEditar() ? '' : ' disabled') + '>Importar para o VPO</button>' +
+        (VIMP.ok && VIMP.feita && !vimpFaltaData() ? '' : ' <span class="faint">' + (vimpFaltaData() && VIMP.feita ? 'Informe a data de todas as colunas.' : VIMP.feita ? 'Marque "As datas estão certas" para liberar.' : 'Informe a data em que a planilha foi feita.') + '</span>') + '</div>';
     }
     p.innerHTML = h + '</div>';
     p.querySelectorAll("[data-vimpdata]").forEach(function(inp){ inp.addEventListener("change", function(){ VIMP.dias[+inp.dataset.vimpdata].data = inp.value; VIMP.ok = false; vimpPintar(); }); });
@@ -7963,7 +7960,7 @@
     var bt = el("vimpImportar"); if (bt) bt.addEventListener("click", vimpImportar);
   }
   function vimpImportar(){
-    if (!VIMP.ok || !VIMP.feita || !modPodeEditar()) return;
+    if (!VIMP.ok || !VIMP.feita || vimpFaltaData() || !modPodeEditar()) return;
     var ruim = VIMP.dias.filter(function(d){ return !d.semCab && (!d.data || fromISO(d.data).getDay() !== d.wd); });
     if (ruim.length && !window.confirm("A data de " + ruim.map(function(d){ return d.rot; }).join(", ") + " não cai nesse dia da semana. Importar assim mesmo?")) return;
     var n = 0, dias = {}, emit = 0, nObs = 0;
@@ -7999,7 +7996,7 @@
   var IMPV_CARDS = [
     { k: "prog", tom: "warning", icone: "🗓️", titulo: "Programação da Pacheco", sub: "Feita fora do sistema", accept: ".xlsx,.xls",
       lead: "A programação do coordenador das carretas vira o VPO de cada placa, no dia certo (Usina 1 / Usina 2).",
-      como: "<p>Só a <b>primeira aba</b> é lida. Cada linha é uma placa (com ou sem hífen); cada coluna com dia da semana no cabeçalho vira o VPO daquele dia. Antes de importar, você informa em que dia a planilha foi feita e confere as datas. Célula com dois destinos vai como está para a Observação.</p>" },
+      como: "<p>Só a <b>primeira aba</b> é lida, e só as colunas <b>E a H</b> (E/F = um dia, G/H = outro; depois da H nada entra). Cada linha é uma placa (com ou sem hífen); o dia da semana do cabeçalho vira a data do VPO. Antes de importar, você informa o dia da emissão e confere as datas; coluna sem dia no cabeçalho pede a data. Célula com dois destinos vai como está para a Observação.</p>" },
     { k: "placas", tom: "success", icone: "🚛", titulo: "Relação de placas", sub: "Motorista, cavalo e carreta", accept: ".pdf,.xlsx,.xls,.csv",
       lead: "Atualiza a frota das transportadoras: mostra o que é novo, o que muda e o que saiu da relação antes de gravar.",
       como: "<p>PDF ou Excel com a relação (motorista, cavalo, carreta, tipo e eixos ida/volta), separada por transportadora. Cada mudança tem uma caixinha; só as marcadas são gravadas. Quem não está na relação pode ser desativado.</p>" },
