@@ -4,7 +4,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://xargvcvyqzcevbgcjbnx.supabase.co wss://xargvcvyqzcevbgcjbnx.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script>if(window.top!==window.self){document.documentElement.style.display='none';}</script>
 <meta name="robots" content="noindex,nofollow">
-<meta name="app-versao" content="2026-12-09-9">
+<meta name="app-versao" content="2026-12-09-10">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
@@ -177,7 +177,7 @@
   .rota-pop .rp-mais{padding:6px 12px; font-size:11.5px; color:var(--text-faint);}
   input.vpo-rota-in.auto-fab{border-color:var(--success);}
   .vpo-prog{font-size:11px; color:var(--text-muted); margin-top:3px; white-space:normal;}
-  .imp-vpo{margin:18px 0;} .imp-vpo-abas{padding:0 0 12px; border:none;} .vimp .vimp-arq{margin:10px 0 14px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;} .vimp-msg{margin:8px 0 12px; font-weight:600;}
+  .imp-vpo{margin:18px 0;} .vimp-filtros{display:flex; gap:6px; margin:0 0 10px;} .vimp-filtros .on{outline:2px solid var(--accent);} .imp-vpo-abas{padding:0 0 12px; border:none;} .vimp .vimp-arq{margin:10px 0 14px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;} .vimp-msg{margin:8px 0 12px; font-weight:600;}
   .vimp-aviso{border:1px solid var(--warning); background:color-mix(in srgb, var(--warning) 12%, var(--surface)); border-radius:10px; padding:12px 14px; margin-bottom:14px; line-height:1.45;}
   .vimp-feita{margin:10px 0 4px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;} .vimp-datas{display:flex; flex-wrap:wrap; gap:10px 22px; margin:10px 0 8px;} .vimp-data{display:flex; align-items:center; gap:8px;} .vimp-data.errado input{border-color:var(--danger);} .vimp-data.errado .faint{color:var(--danger);}
   .vimp-conf{display:inline-flex; align-items:center; gap:6px; font-weight:700;} .vimp-resumo{margin:6px 0 10px; font-size:13px;}
@@ -4478,7 +4478,7 @@
           como:'<p>Mesma ordem de colunas da planilha-modelo de cadastro de filiais: Usina, Sigla, CNPJ, Regional, WhatsApp usina, WhatsApp regional, E-mail usina, E-mail regional (e, se tiver, Código, Filial e Formato PUZL). A usina é reconhecida pelo nome.</p>'}) +
       '</div>' +
       '<div class="card imp-vpo"><div class="card-head"><div><h2>🧾 VPO</h2><p>Arquivos do VPO: a programação que o coordenador da Pacheco faz fora do sistema, a relação de placas das transportadoras e os VPOs emitidos.</p></div></div>' +
-        '<div class="pedidos-tabs imp-vpo-abas" id="impVpoAbas"><button data-impv="prog">🗓️ Programação da Pacheco</button><button data-impv="placas">🚛 Relação de placas</button><button data-impv="emit">🎟️ VPOs emitidos</button></div>' +
+        '<div class="pedidos-tabs imp-vpo-abas" id="impVpoAbas"><button data-impv="prog">🗓️ Programação da Pacheco</button><button data-impv="placas">🚛 Relação de placas</button><button data-impv="emit">🎟️ VPOs emitidos</button><button data-impv="repom">📄 Relatório Repom</button></div>' +
         '<div id="impVpoCorpo"></div></div>' +
       '<div id="historicoCard" style="margin-bottom:16px;"></div>';
     impVpoPintar();
@@ -7801,6 +7801,9 @@
   var VIMP_FAB = { "N": "Nassau", "NASSAU": "Nassau", "SPA": "InterCement - Santana do Paraíso", "TUPI MOGI": "Tupi - Mogi", "TUPI": "Tupi", "CSN": "CSN", "MIZU": "Mizu", "CIRCLUA": "Circlua", "V": "Vittoria", "VITTORIA": "Vittoria", "INTERCEMENT": "InterCement", "NACIONAL": "Nacional", "LIZ": "Liz" };
   var VIMP_ALIAS = { "SJ CAMPOS": "S. JOSÉ DOS CAMPOS", "S J CAMPOS": "S. JOSÉ DOS CAMPOS", "SAO JOSE DOS CAMPOS": "S. JOSÉ DOS CAMPOS", "V REDONDA": "VOLTA REDONDA",
     "GUARA": "GUARATINGUETÁ", "JUIZ DE FORA 1": "JUIZ DE FORA", "JUIZ DE FORA 2": "JUIZ DE FORA II", "JF1": "JUIZ DE FORA", "JF2": "JUIZ DE FORA II", "JF 1": "JUIZ DE FORA", "JF 2": "JUIZ DE FORA II",
+    "CAMPOS 28 DE MARCO": "CAMPOS", "CAMPOS DOS GOYTACAZES": "CAMPOS", "GARDENIA AZUL": "GARDÊNIA", "ITAPERUNA FILIAL": "ITAPERUNA", "CONSELHEIRO LAFAIETE": "LAFAIETE",
+    "BOM JESUS DO ITABAPONA": "BOM JESUS", "BOM JESUS DO ITABAPOANA": "BOM JESUS", "CONTAGEM 2": "CONTAGEM II", "SAO PEDRO DA ALDEIA": "SÃO PEDRO", "SAO JOAO DO MANHUACU": "S.J. MANHUAÇU",
+    "SANTO ANTONIO DE PADUA": "PÁDUA", "OLHOS DAGUA": "OLHOS D'AGUA",
     "CONG": "CONGONHAS", "LAF": "LAFAIETE", "SJ MANHUACU": "S.J. MANHUAÇU", "MANHUACU": "S.J. MANHUAÇU", "PATY": "PATY ALFERES", "PATY DO ALFERES": "PATY ALFERES" };
   function vimpNk(x){ return String(x == null ? "" : x).normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim(); }
   function vimpVazio(x){ var t = String(x == null ? "" : x).replace(/\s+/g, ""); return !t || /^[xX*\-—–.]+$/.test(t); }
@@ -7995,7 +7998,7 @@
   function impVpoPintar(){
     var ab = el("impVpoAbas"); if (!ab) return;
     ab.querySelectorAll("[data-impv]").forEach(function(b){ b.classList.toggle("active", b.dataset.impv === IMPV.aba); b.onclick = function(){ IMPV.aba = b.dataset.impv; impVpoPintar(); }; });
-    if (IMPV.aba === "prog") vimpPintar(); else if (IMPV.aba === "placas") iplPintar(); else iveePintar();
+    if (IMPV.aba === "prog") vimpPintar(); else if (IMPV.aba === "placas") iplPintar(); else if (IMPV.aba === "repom") irpPintar(); else iveePintar();
   }
   // pdf.js só é carregado quando alguém escolhe um PDF
   var __pdfjs = null;
@@ -8232,6 +8235,135 @@
     IVE = { arq: arq, itens: [], data: data, forcar: false, carregando: false, msg: "✅ " + ok + " VPO(s) registrado(s) com data " + fmtBR(fromISO(data)) + "." +
       (dup.length ? "<br>⏸️ Não registrados por já existir VPO disponível igual (marque a opção para registrar mesmo assim): " + dup.map(esc).join(", ") : "") + (erros.length ? "<br>❌ " + erros.map(esc).join("<br>❌ ") : "") };
     iveePintar();
+  }
+
+  /* ---- Relatório da Repom (Resumo de Vales Pedágio Carregados, .xls que é HTML): confere cada VPO com as notas do Efit ----
+     Usado = há nota da mesma placa para a mesma usina entre 1 dia antes e 3 dias depois da emissão do VPO.
+     Provável duplicado = VPO sem nota, com outro VPO da mesma placa e usina (±3 dias) que já tem nota. */
+  var IRP = { arq: "", itens: [], msg: "", carregando: false, gravarEmit: true, marcarVpo: true, filtro: "prob" };
+  function irpNum(t){ var x = String(t || "").replace(/\./g, "").replace(",", ".").replace(/[^\d.\-]/g, ""); return x ? +x : null; }
+  function irpData(t){ var m = String(t || "").match(/(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2}))?/); return m ? new Date(+m[3], +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0)) : null; }
+  async function irpLer(file){
+    IRP = { arq: file.name, itens: [], msg: "", carregando: true, gravarEmit: IRP.gravarEmit, marcarVpo: IRP.marcarVpo, filtro: "prob" }; irpPintar();
+    try {
+      if (!FRT.d) await frtCarregar();
+      if (!VEM.d) await vemCarregar();
+      var buf = await file.arrayBuffer(), txt = new TextDecoder("windows-1252").decode(buf);
+      if (!/<table/i.test(txt)) throw new Error("Esse arquivo não parece o relatório da Repom (Resumo de Vales Pedágio Carregados, exportado em Excel).");
+      var doc = new DOMParser().parseFromString(txt, "text/html"), cab = null, linhas = [];
+      doc.querySelectorAll("tr").forEach(function(tr){
+        var cel = Array.prototype.map.call(tr.children, function(td){ return td.textContent.replace(/ /g, " ").replace(/\s+/g, " ").trim(); });
+        if (!cab){ if (cel.some(function(c){ return /IDVPO/i.test(c); })) cab = cel.map(function(c){ return vimpNk(c); }); return; }
+        if (cel.length >= cab.length - 1) linhas.push(cel);
+      });
+      if (!cab) throw new Error("Não achei a coluna IDVPO no arquivo.");
+      var ix = function(re){ for (var i = 0; i < cab.length; i++) if (re.test(cab[i])) return i; return -1; };
+      var cId = ix(/IDVPO/), cEm = ix(/^DT EMISSAO/), cMot = ix(/^MOTORISTA/), cRot = ix(/^ROTEIRO/), cCav = ix(/^CAVALO/), cFil = ix(/^FILIAL/), cVal = ix(/VALOR/), cVia = ix(/^VIAGEM$/);
+      IRP.itens = linhas.map(function(c){
+        var rot = c[cRot] || "", partes = rot.split(" - "), orig = vimpNk((partes[0] || "").replace(/\(\w\w\)/g, "")), dest = vimpNk((partes[partes.length - 1] || "").replace(/\(\w\w\)/g, ""));
+        var fil = vimpNk(String(c[cFil] || "").replace(/^\S+\s*-\s*/, "")), dt = irpData(c[cEm]);
+        var usina = (fil !== "MATRIZ" && vimpUsina(fil)) || vimpUsina(dest) || null;
+        return { id: String(c[cId] || "").replace(/\D/g, ""), viagem: String(c[cVia] || "").replace(/^0+/, ""), dt: dt, dia: dt ? toISO(dt) : "", mot: c[cMot] || "", rot: rot, orig: orig,
+          placa: frtNorm(c[cCav]), filial: c[cFil] || "", usina: usina, valor: irpNum(c[cVal]) };
+      }).filter(function(x){ return x.id.length >= 8 && x.placa && x.dt; });
+      if (!IRP.itens.length) throw new Error("Nenhuma linha de VPO no arquivo.");
+      irpConferir();
+    } catch (e){ IRP.msg = "❌ " + esc(e.message || String(e)); }
+    IRP.carregando = false; irpPintar();
+  }
+  function irpConferir(){
+    var nk = function(u){ return vimpNk(u); }, notas = {}, ja = {};
+    (VEM.d || []).forEach(function(x){ ja[String(x.id_vpo)] = x; });
+    cementNFes.forEach(function(n){
+      if (/cancel/i.test(n.status || "") || n.tipo === "transferencia") return;
+      var p = frtNorm(n.placa), d = toIsoDate(n.emissao); if (!p || !d || !n.usina) return;
+      var k = p + "|" + nk(n.usina); (notas[k] = notas[k] || []).push({ num: n.numero, dia: d, usada: false });
+    });
+    var hoje = toISO(new Date());
+    var ord = IRP.itens.slice().sort(function(a, b){ return a.dt - b.dt; });
+    ord.forEach(function(it){
+      it.ja = ja[it.id] || null; it.nota = null;
+      if (!it.usina){ it.sit = "semusina"; return; }
+      var lista = notas[it.placa + "|" + nk(it.usina)] || [], ini = toISO(addDays(it.dt, -1)), fim = toISO(addDays(it.dt, 3));
+      var cand = lista.filter(function(n){ return !n.usada && n.dia >= ini && n.dia <= fim; }).sort(function(a, b){ return (a.dia < it.dia) - (b.dia < it.dia) || (a.dia < b.dia ? -1 : 1); });
+      if (cand.length){ cand[0].usada = true; it.nota = cand[0]; it.sit = "usado"; }
+    });
+    ord.forEach(function(it){
+      if (it.sit) return;
+      var irmao = ord.some(function(o){ return o !== it && o.nota && o.placa === it.placa && o.usina === it.usina && Math.abs(o.dt - it.dt) < 3 * 864e5; });
+      var dias = (fromISO(hoje) - fromISO(it.dia)) / 864e5;
+      it.sit = irmao ? "dup" : (dias <= 2 ? "aguarda" : "sobra");
+    });
+  }
+  var IRP_SIT = { dup: ["🔁 Provável duplicado", "vimp-x", 0], sobra: ["⚠️ Sem carga (não usado?)", "vimp-e", 1], semusina: ["✖ Usina não reconhecida", "vimp-x", 2], aguarda: ["⏳ Aguardando carga", "faint", 3], usado: ["✅ Usado", "", 4] };
+  function irpPintar(){
+    var p = el("impVpoCorpo"); if (!p || IMPV.aba !== "repom") return;
+    var h = '<div class="vimp"><div class="card-head"><div><h2>📄 Relatório Repom</h2><p>"Resumo de Vales Pedágio Carregados" exportado da Repom em Excel. O sistema confere cada VPO com as notas do Efit (mesma placa e usina, de 1 dia antes a 3 dias depois da emissão) e mostra os usados, os sem carga e os prováveis duplicados.</p></div></div>' +
+      '<div class="vimp-arq"><label class="btn-primary">Escolher arquivo (.xls da Repom)<input type="file" id="irpArq" accept=".xls,.xlsx,.html,.htm" hidden></label>' + (IRP.arq ? ' <span class="faint">' + esc(IRP.arq) + (IRP.carregando ? ' · lendo…' : '') + '</span>' : '') + '</div>';
+    if (IRP.msg) h += '<div class="vimp-msg">' + IRP.msg + '</div>';
+    if (IRP.itens.length){
+      var c = { dup: 0, sobra: 0, semusina: 0, aguarda: 0, usado: 0 }, v = { dup: 0, sobra: 0 }, novos = 0;
+      IRP.itens.forEach(function(it){ c[it.sit]++; if (v[it.sit] != null) v[it.sit] += it.valor || 0; if (!it.ja) novos++; });
+      var rs = function(x){ return "R$ " + x.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+      var chip = function(k, rot){ return '<button class="xl-clear-btn' + (IRP.filtro === k ? ' on' : '') + '" data-irpf="' + k + '">' + rot + '</button>'; };
+      h += '<div class="vimp-resumo"><b>' + IRP.itens.length + ' VPO(s)</b> · ✅ ' + c.usado + ' usados · ⏳ ' + c.aguarda + ' aguardando carga · ⚠️ ' + c.sobra + ' sem carga (' + rs(v.sobra) + ') · 🔁 ' + c.dup + ' prováveis duplicados (' + rs(v.dup) + ')' + (c.semusina ? ' · ✖ ' + c.semusina + ' sem usina reconhecida' : '') + ' · ' + novos + ' ainda não estão em VPOs emitidos</div>' +
+        '<div class="vimp-filtros">' + chip("prob", "Só os problemas") + chip("todos", "Todos") + '</div>';
+      var lista = IRP.itens.filter(function(it){ return IRP.filtro === "todos" || it.sit === "dup" || it.sit === "sobra" || it.sit === "semusina"; })
+        .sort(function(a, b){ return IRP_SIT[a.sit][2] - IRP_SIT[b.sit][2] || (a.placa < b.placa ? -1 : a.placa > b.placa ? 1 : a.dt - b.dt); });
+      h += '<div class="table-wrap"><table class="vimp-tab"><thead><tr><th>Situação</th><th>Emissão</th><th>Placa</th><th>Motorista</th><th>Usina</th><th>Roteiro</th><th>Valor</th><th>ID VPO</th><th>Nota (Efit)</th><th>No sistema</th></tr></thead><tbody>' +
+        lista.map(function(it){ var st = IRP_SIT[it.sit];
+          return '<tr><td class="' + st[1] + '" style="white-space:nowrap">' + st[0] + '</td><td style="white-space:nowrap">' + esc(it.dt ? fmtBR(it.dt) + " " + String(it.dt.getHours()).padStart(2, "0") + ":" + String(it.dt.getMinutes()).padStart(2, "0") : "") + '</td><td class="cell-strong">' + esc(it.placa) + '</td><td>' + esc(it.mot) + '</td>' +
+            '<td>' + esc(it.usina || it.filial) + '</td><td class="faint">' + esc(it.rot) + '</td><td style="text-align:right;white-space:nowrap">' + (it.valor == null ? "" : rs(it.valor)) + '</td><td>' + esc(it.id) + '</td>' +
+            '<td>' + (it.nota ? esc(it.nota.num) + ' <span class="faint">' + esc(brDate(it.nota.dia)) + '</span>' : '—') + '</td><td>' + (it.ja ? esc(it.ja.status || "registrado") : '<span class="faint">não</span>') + '</td></tr>'; }).join("") +
+        '</tbody></table></div>' +
+        '<div class="vimp-aviso" style="margin-top:12px"><b>Gravar no sistema</b>' +
+        '<div class="vimp-datas"><label class="vimp-data"><input type="checkbox" id="irpEmit"' + (IRP.gravarEmit ? ' checked' : '') + '> Registrar em <b>VPO › VPOs emitidos</b> (usado com a nota; os outros ficam disponíveis, com a observação de sem carga / provável duplicado)</label>' +
+        '<label class="vimp-data"><input type="checkbox" id="irpVpo"' + (IRP.marcarVpo ? ' checked' : '') + '> Marcar como <b>emitido</b> na aba da transportadora (dia da nota, ou o dia da emissão e o seguinte)</label></div>' +
+        '<button class="btn-primary" id="irpGravar"' + (modPodeEditar() ? '' : ' disabled') + '>Gravar</button> <span class="faint">VPO já registrado não duplica: só muda para usado quando achar a nota.</span></div>';
+    }
+    p.innerHTML = h + '</div>';
+    var f = el("irpArq"); if (f) f.addEventListener("change", function(){ if (f.files && f.files[0]) irpLer(f.files[0]); });
+    p.querySelectorAll("[data-irpf]").forEach(function(b){ b.addEventListener("click", function(){ IRP.filtro = b.dataset.irpf; irpPintar(); }); });
+    var e1 = el("irpEmit"); if (e1) e1.addEventListener("change", function(){ IRP.gravarEmit = e1.checked; });
+    var e2 = el("irpVpo"); if (e2) e2.addEventListener("change", function(){ IRP.marcarVpo = e2.checked; });
+    var b = el("irpGravar"); if (b) b.addEventListener("click", irpGravar);
+  }
+  async function irpGravar(){
+    if (!modPodeEditar()) return;
+    var b = el("irpGravar"); if (b){ b.disabled = true; b.textContent = "Gravando…"; }
+    var reg = 0, usados = 0, marc = 0, erros = [];
+    for (var i = 0; i < IRP.itens.length && IRP.gravarEmit; i++){
+      var it = IRP.itens[i]; if (!it.usina) continue;
+      var idReg = it.ja ? it.ja.id : null;
+      if (!idReg){
+        var rk = vimpRota(it.usina, it.orig), fab = rk && rk.key ? parseRouteKey(rk.key).fabrica : "", j = fab.indexOf(" - ");
+        var obs = "Repom viagem " + it.viagem + (it.sit === "dup" ? " · provável duplicado" : it.sit === "sobra" ? " · sem carga no Efit" : "");
+        var r; try { r = await sb.rpc("vpo_emitido_salvar", { p_id: null, p_id_vpo: it.id, p_placa: it.placa, p_usina: it.usina, p_fabrica: fab ? (j < 0 ? fab : fab.slice(0, j)) : null,
+          p_origem: fab ? (j < 0 ? null : fab.slice(j + 3)) : (it.orig || null), p_emitido_em: it.dia, p_motorista: it.mot || null, p_obs: obs, p_forcar: true }); } catch (e) { r = { error: e }; }
+        var er = r.error ? dbErr(r.error) : (r.data && r.data.erro);
+        if (er){ erros.push(it.id + ": " + er); continue; }
+        idReg = r.data && r.data.id; reg++;
+      }
+      if (it.sit === "usado" && idReg && !(it.ja && it.ja.status === "usado")){
+        var r2; try { r2 = await sb.rpc("vpo_emitido_situacao", { p_id: idReg, p_status: "usado", p_dia: it.nota.dia, p_obs: "NF " + it.nota.num + " (Efit)" }); } catch (e) { r2 = { error: e }; }
+        var er2 = r2.error ? dbErr(r2.error) : (r2.data && r2.data.erro); if (er2) erros.push(it.id + ": " + er2); else usados++;
+      }
+    }
+    if (IRP.marcarVpo){
+      IRP.itens.forEach(function(it){
+        if (!it.usina || it.sit === "dup") return;
+        var v = frtVeicPorPlaca(it.placa); if (!v) return;
+        var dias = it.nota ? [it.nota.dia] : [it.dia, toISO(addDays(it.dt, 1))];
+        for (var k = 0; k < dias.length; k++){
+          var en = vpoDayData(dias[k]).entries.find(function(e){ return e.veiculoId === v.id && [1, 2, 3, 4].some(function(n){ return e["usina" + n] && parseRouteKey(e["usina" + n]).usina === it.usina; }); });
+          if (en){ if (en.status !== "emitido"){ en.status = "emitido"; marc++; } break; }
+        }
+      });
+      if (marc && typeof scheduleSync === "function") scheduleSync();
+    }
+    await vemCarregar();
+    IRP.msg = "✅ " + reg + " VPO(s) registrado(s) em VPOs emitidos · " + usados + " marcado(s) como usado(s) com a nota · " + marc + " marcado(s) como emitido(s) na aba da transportadora." + (erros.length ? "<br>❌ " + erros.slice(0, 15).map(esc).join("<br>❌ ") + (erros.length > 15 ? "<br>… e mais " + (erros.length - 15) : "") : "");
+    irpConferir(); irpPintar();
   }
   function vpoTranspAtual(){ return VPO_TRANSP && FRT.d ? (FRT.d.transportadoras || []).find(function(t){ return t.id === VPO_TRANSP; }) : null; }
   // dados do veículo no VPO: só leitura (muda em Base de Dados › Transportadoras e frota); clicar copia
