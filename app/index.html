@@ -4,7 +4,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://xargvcvyqzcevbgcjbnx.supabase.co wss://xargvcvyqzcevbgcjbnx.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script>if(window.top!==window.self){document.documentElement.style.display='none';}</script>
 <meta name="robots" content="noindex,nofollow">
-<meta name="app-versao" content="2026-12-09-6">
+<meta name="app-versao" content="2026-12-09-7">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
@@ -177,6 +177,11 @@
   .rota-pop .rp-mais{padding:6px 12px; font-size:11.5px; color:var(--text-faint);}
   input.vpo-rota-in.auto-fab{border-color:var(--success);}
   .vpo-prog{font-size:11px; color:var(--text-muted); margin-top:3px; white-space:normal;}
+  .vimp .vimp-arq{margin:10px 0 14px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;} .vimp-msg{margin:8px 0 12px; font-weight:600;}
+  .vimp-aviso{border:1px solid var(--warning); background:color-mix(in srgb, var(--warning) 12%, var(--surface)); border-radius:10px; padding:12px 14px; margin-bottom:14px; line-height:1.45;}
+  .vimp-datas{display:flex; flex-wrap:wrap; gap:10px 22px; margin:10px 0 8px;} .vimp-data{display:flex; align-items:center; gap:8px;} .vimp-data.errado input{border-color:var(--danger);} .vimp-data.errado .faint{color:var(--danger);}
+  .vimp-conf{display:inline-flex; align-items:center; gap:6px; font-weight:700;} .vimp-resumo{margin:6px 0 10px; font-size:13px;}
+  .vimp-tab td{vertical-align:top; font-size:12.5px;} .vimp-tab th{font-size:11px;} .vimp-x{color:var(--danger);} .vimp-e{color:var(--warning);} .vimp-sem td{opacity:.6;} .vimp-acoes{margin-top:14px;}
   .vpo-rota-linha{display:flex; align-items:center; gap:4px;} .vpo-rota-linha .vpo-rota-in{flex:1 1 auto; min-width:0;}
   .vpo-prog-ic{flex:0 0 auto; cursor:help; font-size:13px; opacity:.75; line-height:1;} .vpo-prog-ic:hover{opacity:1;} .vpo-prog-ic.falta{filter:drop-shadow(0 0 2px var(--warning));}
   .vpo-tbar{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:0 0 12px; padding:10px 14px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);} .vpo-tbar .grow{flex:1;}
@@ -7561,6 +7566,7 @@
     if (transp && typeof paintVpoBlocks === "function") paintVpoBlocks();
     if (id === "semcad" && typeof vptAbrir === "function") vptAbrir(id);
     if (id === "emitidos" && typeof vemPintar === "function"){ vemPintar(); if (!VEM.d) vemCarregar(); }
+    if (id === "importar" && typeof vimpPintar === "function") vimpPintar();
     if (typeof agendaFit === "function") agendaFit();
     if (window.__medirTopo) window.__medirTopo();
   }
@@ -7781,6 +7787,183 @@
     VPO_SYNC_MSG = "✅ " + muda.length + " usina(s) atualizada(s) pela Programação." + (extra ? "<br>" + esc(extra.trim()).replace(/\n\n/g, "<br>") : "");
     paintVpoBlocks();
     if (typeof scheduleSync === "function") scheduleSync();
+  }
+
+  /* ---------------- VPO › Importar planilha (programação feita fora do sistema pelo coordenador das carretas) ----------------
+     Lê só a PRIMEIRA aba. Linha 1: dias da semana (SÁBADO, SEGUNDA, QUINTA…) nas colunas dos destinos.
+     Cada linha seguinte: motorista · placa · fábrica (N = Nassau, SPA = InterCement Santana do Paraíso, TUPI, CSN, BH) · destino de cada dia.
+     A planilha só diz o dia da semana: antes de importar, a pessoa confere a data de cada coluna. Placa com ou sem hífen. */
+  var VIMP = { arq: "", aba: "", dias: [], linhas: [], ok: false, msg: "" };
+  var VIMP_DIAS = [["DOMINGO", 0, ["DOM"]], ["SEGUNDA", 1, ["SEG"]], ["TERCA", 2, ["TER"]], ["QUARTA", 3, ["QUA"]], ["QUINTA", 4, ["QUI"]], ["SEXTA", 5, ["SEX"]], ["SABADO", 6, ["SAB"]]];
+  var VIMP_FAB = { "N": "Nassau", "NASSAU": "Nassau", "SPA": "InterCement - Santana do Paraíso", "TUPI MOGI": "Tupi - Mogi", "TUPI": "Tupi", "CSN": "CSN", "MIZU": "Mizu", "CIRCLUA": "Circlua", "V": "Vittoria", "VITTORIA": "Vittoria", "INTERCEMENT": "InterCement", "NACIONAL": "Nacional", "LIZ": "Liz" };
+  var VIMP_ALIAS = { "SJ CAMPOS": "S. JOSÉ DOS CAMPOS", "S J CAMPOS": "S. JOSÉ DOS CAMPOS", "SAO JOSE DOS CAMPOS": "S. JOSÉ DOS CAMPOS", "V REDONDA": "VOLTA REDONDA",
+    "GUARA": "GUARATINGUETÁ", "JUIZ DE FORA 1": "JUIZ DE FORA", "JUIZ DE FORA 2": "JUIZ DE FORA II", "JF1": "JUIZ DE FORA", "JF2": "JUIZ DE FORA II", "JF 1": "JUIZ DE FORA", "JF 2": "JUIZ DE FORA II",
+    "CONG": "CONGONHAS", "LAF": "LAFAIETE", "SJ MANHUACU": "S.J. MANHUAÇU", "MANHUACU": "S.J. MANHUAÇU", "PATY": "PATY ALFERES", "PATY DO ALFERES": "PATY ALFERES" };
+  function vimpNk(x){ return String(x == null ? "" : x).normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim(); }
+  function vimpVazio(x){ var t = String(x == null ? "" : x).replace(/\s+/g, ""); return !t || /^[xX*\-—–.]+$/.test(t); }
+  function vimpDiaCol(txt){
+    var t = vimpNk(txt).replace(/ FEIRA$/, ""); if (!t) return null;
+    for (var i = 0; i < VIMP_DIAS.length; i++){ var d = VIMP_DIAS[i]; if (t === d[0] || d[2].indexOf(t) !== -1) return d; }
+    return null;
+  }
+  // a próxima data (hoje ou depois) que cai nesse dia da semana
+  function vimpDataPadrao(wd){ var d = new Date(); d.setHours(0, 0, 0, 0); while (d.getDay() !== wd) d = addDays(d, 1); return toISO(d); }
+  function vimpUsina(seg){
+    var t = vimpNk(seg); if (!t) return null;
+    var lista = (typeof MASTER_USINAS !== "undefined" ? MASTER_USINAS : []);
+    var acha = function(x){
+      if (!x) return null;
+      if (VIMP_ALIAS[x]) return VIMP_ALIAS[x];
+      var ex = lista.filter(function(u){ return vimpNk(u) === x; }); if (ex.length === 1) return ex[0];
+      if (x.length >= 4){ var pre = lista.filter(function(u){ var n = vimpNk(u); return n.indexOf(x) === 0 || (n.length >= 5 && x.indexOf(n) === 0 && /^ ?\d?$/.test(x.slice(n.length))); }); if (pre.length === 1) return pre[0]; }
+      return null;
+    };
+    return acha(t) || acha(t.replace(/ [0-9]$/, "")) || acha(t.replace(/^(USINA|CENTRAL) /, ""));
+  }
+  // escolhe o roteiro da usina pela dica de fábrica; sem dica ou sem bater: só vale se a usina tiver um roteiro só
+  function vimpRota(usina, dica){
+    var rotas = (ROTAS_POR_USINA && (ROTAS_POR_USINA[usina] || ROTAS_POR_USINA[String(usina).toUpperCase()])) || [];
+    if (!rotas.length) return { key: routeKey(usina, ""), aviso: "usina sem rota cadastrada" };
+    if (dica){
+      var partes = vimpNk(dica).split(" ").filter(function(w){ return w.length > 2 || w === "N"; });
+      var forn = vimpNk(String(dica).split(" - ")[0]), local = String(dica).indexOf(" - ") > 0 ? vimpNk(String(dica).split(" - ")[1]) : "";
+      var hits = rotas.filter(function(r){ var f = vimpNk(r.fabrica); return f.indexOf(forn) !== -1 && (!local || f.indexOf(local) !== -1); });
+      if (hits.length === 1) return { key: routeKey(usina, hits[0].fabrica) };
+      if (hits.length > 1) return { escolher: true, aviso: "mais de um roteiro " + dica };
+      return { escolher: true, aviso: "a usina não tem roteiro " + dica };   // não troca a fábrica que a planilha diz
+    }
+    if (rotas.length === 1) return { key: routeKey(usina, rotas[0].fabrica) };
+    return { escolher: true, aviso: "usina com mais de um roteiro" };
+  }
+  // célula de um dia → até 4 destinos (Usina 1, 2…). Separadores: " - ", "-", " X ". Fábrica escrita na frente vale para os destinos seguintes.
+  function vimpCelula(txt, fabCol){
+    if (vimpVazio(txt)) return [];
+    var segs = String(txt).split(/\s+[xX]\s+|\s*-\s*/).map(function(x){ return x.trim(); }).filter(Boolean);
+    var dica = fabCol || "", out = [];
+    segs.forEach(function(sg){
+      var inteira = vimpUsina(sg);   // ex.: "v.redonda" é a usina VOLTA REDONDA, não "Vittoria + redonda"
+      if (inteira){ var ri = vimpRota(inteira, dica); out.push({ txt: sg, usina: inteira, key: ri.key || "", escolher: !!ri.escolher, aviso: ri.aviso || "" }); return; }
+      var w = vimpNk(sg).split(" "), d2 = null;
+      if (w.length && w[0] === "V" && w.length > 1) { d2 = VIMP_FAB.V; w = w.slice(1); }
+      else if (w.length > 1 && VIMP_FAB[w[0] + " " + w[1]]) { d2 = VIMP_FAB[w[0] + " " + w[1]]; w = w.slice(2); }
+      else if (w.length && w[0] !== "N" && VIMP_FAB[w[0]]) { d2 = VIMP_FAB[w[0]]; w = w.slice(1); }
+      if (d2) dica = d2;
+      if (!w.length) return;   // só a fábrica (ex.: "NASSAU X BARRA DO PIRAÍ"): vale para o próximo
+      var u = vimpUsina(w.join(" "));
+      if (!u){ out.push({ txt: sg, erro: "usina não encontrada" }); return; }
+      var r = vimpRota(u, dica);
+      out.push({ txt: sg, usina: u, key: r.key || "", escolher: !!r.escolher, aviso: r.aviso || "" });
+    });
+    return out.slice(0, 4);
+  }
+  function vimpVeiculo(placa){
+    var n = frtNorm(placa); if (n.length < 7) return null;
+    return ((FRT.d && FRT.d.veiculos) || []).find(function(v){ return v.ativo !== false && frtNorm(v.cavalo) === n; }) || null;
+  }
+  function vimpLer(file){
+    var rd = new FileReader();
+    rd.onload = function(){
+      try {
+        var wb = XLSX.read(new Uint8Array(rd.result), { type: "array" });
+        var aba = wb.SheetNames[0], rows = XLSX.utils.sheet_to_json(wb.Sheets[aba], { header: 1, raw: false, defval: "" });
+        // cabeçalho: a primeira das 3 primeiras linhas que tiver nome de dia da semana
+        var hi = -1, dias = [];
+        for (var r = 0; r < Math.min(3, rows.length) && hi < 0; r++){
+          rows[r].forEach(function(c, ci){ var d = vimpDiaCol(c); if (d) dias.push({ col: ci, nome: d[0], wd: d[1], rot: String(c).trim(), data: vimpDataPadrao(d[1]) }); });
+          if (dias.length) hi = r;
+        }
+        if (!dias.length) throw new Error("Não achei os dias da semana (SÁBADO, SEGUNDA…) no cabeçalho da primeira aba \"" + aba + "\".");
+        // coluna da placa: a que mais tem placa
+        var placaRe = /^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$/, cont = {};
+        rows.slice(hi + 1).forEach(function(l){ l.forEach(function(c, ci){ if (placaRe.test(frtNorm(c))) cont[ci] = (cont[ci] || 0) + 1; }); });
+        var pc = Object.keys(cont).sort(function(a, b){ return cont[b] - cont[a]; })[0];
+        if (pc == null) throw new Error("Não achei a coluna das placas.");
+        pc = +pc;
+        var linhas = [];
+        rows.slice(hi + 1).forEach(function(l, i){
+          var placa = String(l[pc] || "").trim(), mot = String(l[pc - 1] || "").trim(), fab = String(l[pc + 1] || "").trim();
+          if (!placa && !mot) return;
+          var fabDica = VIMP_FAB[vimpNk(fab)] || "";
+          var v = placaRe.test(frtNorm(placa)) ? vimpVeiculo(placa) : null;
+          linhas.push({ n: hi + i + 2, placa: placa, mot: mot, fab: fab, fabDica: fabDica, v: v, valida: placaRe.test(frtNorm(placa)),
+            dias: dias.map(function(d){ var txt = String(l[d.col] || "").trim(); return { txt: txt, dest: vimpCelula(txt, fabDica) }; }) });
+        });
+        VIMP = { arq: file.name, aba: aba, abas: wb.SheetNames.length, dias: dias, linhas: linhas, ok: false, msg: "" };
+      } catch (e){ VIMP = { arq: file.name, aba: "", dias: [], linhas: [], ok: false, msg: "❌ " + esc(e.message || String(e)) }; }
+      vimpPintar();
+    };
+    rd.readAsArrayBuffer(file);
+  }
+  function vimpPintar(){
+    var v = el("view-vpo"), p = v && v.querySelector('.vpo-painel[data-vpop="importar"]'); if (!p) return;
+    var h = '<div class="card vimp"><div class="card-head"><div><h2>📥 Importar planilha da Pacheco</h2>' +
+      '<p>Programação feita fora do sistema pelo coordenador das carretas. Só a <b>primeira aba</b> do arquivo é lida. Cada linha é uma placa (com ou sem hífen); cada coluna com dia da semana no cabeçalho vira o VPO daquele dia (Usina 1 / Usina 2).</p></div></div>' +
+      '<div class="vimp-arq"><label class="btn-primary">Escolher arquivo (.xlsx)<input type="file" id="vimpArq" accept=".xlsx,.xls" hidden></label>' + (VIMP.arq ? ' <span class="faint">' + esc(VIMP.arq) + (VIMP.aba ? ' · aba lida: <b>' + esc(VIMP.aba) + '</b>' + (VIMP.abas > 1 ? ' (as outras ' + (VIMP.abas - 1) + ' aba(s) foram ignoradas)' : '') : '') + '</span>' : '') + '</div>';
+    if (VIMP.msg) h += '<div class="vimp-msg">' + VIMP.msg + '</div>';
+    if (VIMP.dias.length){
+      var nomeDia = function(iso){ return iso ? weekdayLong(fromISO(iso)) : ""; };
+      h += '<div class="vimp-aviso"><b>⚠️ Confira as datas antes de importar.</b> A planilha só diz o dia da semana, não a data. ' +
+        'Ex.: na aba feita na sexta, SÁBADO e SEGUNDA são o sábado e a segunda seguintes; na aba "QUINTA" (VPOs emitidos na quarta), QUINTA é a quinta seguinte. Se a planilha for de outra semana, mude a data abaixo.<div class="vimp-datas">';
+      VIMP.dias.forEach(function(d, i){
+        var errado = d.data && fromISO(d.data).getDay() !== d.wd;
+        h += '<label class="vimp-data' + (errado ? ' errado' : '') + '"><span>Coluna <b>' + esc(d.rot) + '</b> →</span><input type="date" data-vimpdata="' + i + '" value="' + esc(d.data) + '"><span class="faint">' + esc(nomeDia(d.data)) + (errado ? ' — não é ' + esc(d.rot.toLowerCase()) + '!' : '') + '</span></label>';
+      });
+      h += '</div><label class="vimp-conf"><input type="checkbox" id="vimpOk"' + (VIMP.ok ? " checked" : "") + '> Conferi as datas</label></div>';
+      // prévia
+      var resumo = { ok: 0, esc: 0, erro: 0, semPlaca: 0, emit: 0 };
+      var cel = function(L, d, di){
+        if (!d.dest.length) return '<td class="faint">' + (d.txt ? esc(d.txt) : '—') + '</td>';
+        var iso = VIMP.dias[di].data, en = L.v && iso ? vpoDayData(iso).entries.find(function(e){ return e.veiculoId === L.v.id; }) : null;
+        if (en && en.status === "emitido"){ resumo.emit++; return '<td title="' + esc(d.txt) + '">🎟️ <span class="faint">já emitido, não mexo</span></td>'; }
+        return '<td title="Planilha: ' + esc(d.txt) + '">' + d.dest.map(function(x, k){
+          var tag = 'U' + (k + 1) + ': ';
+          if (x.erro){ resumo.erro++; return '<div class="vimp-x">' + tag + '✖ ' + esc(x.txt) + ' <span class="faint">(' + esc(x.erro) + ')</span></div>'; }
+          if (x.escolher){ resumo.esc++; return '<div class="vimp-e">' + tag + '⚠️ ' + esc(x.usina) + ' <span class="faint">(' + esc(x.aviso) + ' — escolha na aba)</span></div>'; }
+          resumo.ok++; return '<div>' + tag + '✅ ' + esc(vpoRotaRotulo(x.key)) + (x.aviso ? ' <span class="faint" title="' + esc(x.aviso) + '">ⓘ</span>' : '') + '</div>';
+        }).join("") + '</td>';
+      };
+      var corpo = VIMP.linhas.map(function(L){
+        if (!L.v && L.dias.some(function(d){ return d.dest.length; })) resumo.semPlaca++;
+        return '<tr' + (L.v ? '' : ' class="vimp-sem"') + '><td class="faint">' + L.n + '</td><td>' + esc(L.mot) + '</td><td class="cell-strong">' + esc(L.placa || "—") + '</td>' +
+          '<td>' + (L.v ? esc(L.v.motorista || "") : (L.valida ? '<span class="vimp-x">placa não cadastrada</span>' : '<span class="faint">sem placa</span>')) + '</td><td>' + esc(L.fab) + '</td>' +
+          L.dias.map(function(d, di){ return L.v ? cel(L, d, di) : '<td class="faint">' + esc(d.txt) + '</td>'; }).join("") + '</tr>';
+      }).join("");
+      h += '<div class="vimp-resumo">✅ ' + resumo.ok + ' destino(s) prontos · ⚠️ ' + resumo.esc + ' para escolher o roteiro na aba · ✖ ' + resumo.erro + ' usina(s) não encontrada(s) · 🚫 ' + resumo.semPlaca + ' placa(s) fora do cadastro' + (resumo.emit ? ' · 🎟️ ' + resumo.emit + ' já emitido(s)' : '') + '</div>' +
+        '<div class="table-wrap"><table class="vimp-tab"><thead><tr><th>Linha</th><th>Motorista (planilha)</th><th>Placa</th><th>No cadastro</th><th>Fábrica</th>' +
+        VIMP.dias.map(function(d){ return '<th>' + esc(d.rot) + '<br><span class="faint">' + esc(d.data ? fmtBR(fromISO(d.data)) : "") + '</span></th>'; }).join("") + '</tr></thead><tbody>' + corpo + '</tbody></table></div>' +
+        '<div class="vimp-acoes"><button class="btn-primary" id="vimpImportar"' + (VIMP.ok && modPodeEditar() ? '' : ' disabled') + '>Importar para o VPO</button>' +
+        (VIMP.ok ? '' : ' <span class="faint">Marque "Conferi as datas" para liberar.</span>') + '</div>';
+    }
+    p.innerHTML = h + '</div>';
+    var f = el("vimpArq"); if (f) f.addEventListener("change", function(){ if (f.files && f.files[0]) vimpLer(f.files[0]); });
+    p.querySelectorAll("[data-vimpdata]").forEach(function(inp){ inp.addEventListener("change", function(){ VIMP.dias[+inp.dataset.vimpdata].data = inp.value; VIMP.ok = false; vimpPintar(); }); });
+    var ok = el("vimpOk"); if (ok) ok.addEventListener("change", function(){ VIMP.ok = ok.checked; vimpPintar(); });
+    var bt = el("vimpImportar"); if (bt) bt.addEventListener("click", vimpImportar);
+  }
+  function vimpImportar(){
+    if (!VIMP.ok || !modPodeEditar()) return;
+    var ruim = VIMP.dias.filter(function(d){ return !d.data || fromISO(d.data).getDay() !== d.wd; });
+    if (ruim.length && !window.confirm("A data de " + ruim.map(function(d){ return d.rot; }).join(", ") + " não cai nesse dia da semana. Importar assim mesmo?")) return;
+    var n = 0, dias = {}, emit = 0;
+    VIMP.linhas.forEach(function(L){
+      if (!L.v) return;
+      L.dias.forEach(function(d, di){
+        var iso = VIMP.dias[di].data, prontos = d.dest.filter(function(x){ return x.key; }); if (!iso || !d.dest.length) return;
+        var en = vpoGetOrCreateEntry(iso, "v:" + L.v.id);
+        if (en.status === "emitido"){ emit++; return; }
+        for (var k = 1; k <= 4; k++){
+          var x = d.dest[k - 1];
+          if (x && x.key){ en["usina" + k] = x.key; delete en["semAuto" + k]; n++; }
+          else if (!x && k > 1){ en["usina" + k] = ""; en["semAuto" + k] = true; }   // a planilha não tem esse destino: não sugere pela Programação
+        }
+        if (prontos.length) applyAutoVpoStatus(en);
+        dias[iso] = 1;
+      });
+    });
+    VIMP.msg = "✅ " + n + " destino(s) importado(s) para o VPO em " + Object.keys(dias).length + " dia(s): " + Object.keys(dias).sort().map(function(i){ return fmtBR(fromISO(i)); }).join(", ") + "." + (emit ? " " + emit + " já emitido(s) ficaram como estavam." : "") + " Os marcados com ⚠️ ou ✖ precisam ser escolhidos na aba da transportadora.";
+    VIMP.ok = false;
+    if (typeof scheduleSync === "function") scheduleSync();
+    vimpPintar();
   }
   function vpoTranspAtual(){ return VPO_TRANSP && FRT.d ? (FRT.d.transportadoras || []).find(function(t){ return t.id === VPO_TRANSP; }) : null; }
   // dados do veículo no VPO: só leitura (muda em Base de Dados › Transportadoras e frota); clicar copia
@@ -11505,10 +11688,10 @@
     var ts = ((FRT.d && FRT.d.transportadoras) || []).filter(function(t){ return t.ativo !== false; }).sort(function(a, b){
       var pa = /^PACHECO/i.test(a.nome) ? 0 : 1, pb = /^PACHECO/i.test(b.nome) ? 0 : 1;   // a Pacheco (onde sai a maioria dos VPOs) vem primeiro
       return pa - pb || nAtivos(b) - nAtivos(a) || (a.nome < b.nome ? -1 : 1); });
-    VPO_ABAS = ts.map(function(t){ return ["t:" + t.id, "🚛 " + esc(t.nome)]; }).concat(ts.length ? [["emitidos", "🎟️ VPOs emitidos"], ["semcad", "❓ Placas sem cadastro"]] : [["dia", "📋 VPO"]], [["rotas", "🛣️ Rotas e pedágio"]]);
+    VPO_ABAS = ts.map(function(t){ return ["t:" + t.id, "🚛 " + esc(t.nome)]; }).concat(ts.length ? [["emitidos", "🎟️ VPOs emitidos"], ["semcad", "❓ Placas sem cadastro"], ["importar", "📥 Importar planilha"]] : [["dia", "📋 VPO"]], [["rotas", "🛣️ Rotas e pedágio"]]);
     ab.outerHTML = vpoAbasHtml();
     var rotas = v.querySelector('.vpo-painel[data-vpop="rotas"]');
-    if (ts.length) ["emitidos", "semcad"].forEach(function(id){ if (v.querySelector('.vpo-painel[data-vpop="' + id + '"]')) return; var d = document.createElement("div"); d.className = "vpo-painel"; d.dataset.vpop = id; d.hidden = true; rotas.parentNode.insertBefore(d, rotas); });
+    if (ts.length) ["emitidos", "semcad", "importar"].forEach(function(id){ if (v.querySelector('.vpo-painel[data-vpop="' + id + '"]')) return; var d = document.createElement("div"); d.className = "vpo-painel"; d.dataset.vpop = id; d.hidden = true; rotas.parentNode.insertBefore(d, rotas); });
     var existe = function(id){ return VPO_ABAS.some(function(x){ return x[0] === id; }); };
     vpoAbaMostrar(existe(VPO_ABA) ? VPO_ABA : VPO_ABAS[0][0]);
   }
